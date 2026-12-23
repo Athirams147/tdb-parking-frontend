@@ -24,7 +24,7 @@
   :lang(ml) { line-height: 1.65; }
   input::placeholder { color: #52645c; }
   input, select, fieldset, label { min-width: 0; }
-  label { display: block; font-weight: 600; }
+  label { display: block; font-size: 0.9375rem; font-weight: 600; }
   input, select {
     display: block;
     width: 100%;
@@ -35,6 +35,7 @@
     border-radius: 0.5rem;
     background: white;
     font-weight: 400;
+    font-size: 1rem;
   }
   input[aria-invalid="true"] { border-color: #991b1b; }
   [role="alert"] { color: #991b1b; }
@@ -43,7 +44,193 @@
 }
 
 @layer components {
-  .service { @apply min-h-11 rounded-lg border border-forest px-4 font-semibold text-forest aria-pressed:bg-forest aria-pressed:text-white disabled:opacity-60; }
-  .panel { @apply min-w-0 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6; }
+  .panel { @apply min-w-0 rounded-2xl border border-[#d9e1db] shadow-[0_4px_16px_rgba(16,70,59,0.045)] bg-white p-5 sm:p-6; }
   .primary { @apply min-h-12 rounded-lg bg-forest px-5 py-3 font-semibold text-white enabled:hover:bg-emerald-950; }
+}
+
+
+@layer components {
+  .parking-banner {
+    background: var(--color-forest) url('./assets/hills.svg') right bottom / auto 100% no-repeat;
+    border-radius: 1.4rem;
+    padding: 2.5rem;
+    color: white;
+  }
+
+  .parking-banner h1 {
+    font: 600 clamp(2rem, 4.4vw, 3.3rem)/1.15 Georgia, serif;
+    letter-spacing: -0.035em;
+  }
+
+  .parking-banner h1:lang(ml) {
+    font: 600 clamp(1.65rem, 3vw, 2.35rem)/1.5 system-ui;
+    letter-spacing: normal;
+  }
+
+  .parking-banner p {
+    margin-top: 0.5rem;
+    color: #f9e7bf;
+  }
+
+  .services {
+    display: flex;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 1rem;
+    background: #e3ebe5;
+    gap: 4px;
+  }
+
+  .service {
+    @apply inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-forest sm:px-5 sm:text-base;
+  }
+
+  .service svg { flex-shrink: 0; }
+  .service[aria-pressed=true] { @apply bg-forest text-white shadow-sm; }
+  .service[aria-pressed=false]:enabled:hover { background: #f1f6f2; }
+  .service:disabled { opacity: .65; }
+
+  .picker { position: relative; display: block; }
+  .picker select {
+    appearance: none;
+    padding-inline: 2.7rem 2.25rem;
+    cursor: pointer;
+    background: #f9fbf9;
+    font-weight: 500;
+  }
+  .picker svg {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 19px;
+    left: 14px;
+    color: var(--color-forest);
+    pointer-events: none;
+  }
+  .picker svg:last-child { left: auto; right: 12px; width: 16px; }
+
+  .slot-grid { @apply grid grid-cols-2 gap-2 min-[370px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7; }
+  .slot {
+    @apply flex min-h-20 min-w-0 flex-col items-center justify-start gap-1 sm:min-h-28 sm:gap-2 rounded-2xl border border-[#657d72] bg-white px-1 py-2 sm:py-4 text-forest shadow-sm;
+  }
+  .slot-time { @apply flex flex-wrap items-center justify-center gap-1 text-base sm:text-lg font-semibold tabular-nums; }
+  .availability { @apply rounded-lg bg-[#e4f4ea] px-1 sm:px-2 py-1 text-xs sm:text-sm font-medium text-[#18553c]; }
+  .slot:disabled { @apply border-dashed border-[#afb8b2] bg-[#efefea] text-stone-600 shadow-none; }
+  .slot:disabled .availability { @apply bg-transparent py-0 text-stone-600; }
+  .slot:enabled:hover { @apply ring-2 ring-forest; }
+  .slot[aria-pressed=true] { @apply border-forest bg-forest text-white; }
+  .slot[aria-pressed=true] .availability { @apply bg-[#295c50] text-white; }
+
+  .section-title { @apply flex items-center gap-2 border-b border-stone-200 pb-4 text-xl font-semibold text-forest; }
+  .section-title svg { @apply size-6 shrink-0; }
+  .summary { border-top: 4px solid var(--color-gold); }
+  .summary p { @apply flex items-center gap-2; }
+  .summary svg { @apply size-5 shrink-0 text-forest; }
+  #temple-guide, #parking-date { scroll-margin-top: 3rem; }
+  .filters details button[aria-pressed=true] { font-weight: 700; text-decoration-thickness: 2px; }
+  #parking-times, #parking-details, #choose-space { scroll-margin-top: 1.5rem; }
+  .place {
+    @apply inline-flex max-w-full items-center gap-1 rounded-lg bg-[#fff1c9] px-2 py-1 font-semibold text-forest;
+  }
+  .place svg { flex-shrink: 0; }
+  .panel.lookup { padding: .85rem 1rem; }
+  .panel.booking-card {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    gap: .75rem;
+    align-items: center;
+    padding: .8rem 1rem;
+    font-size: .9rem;
+  }
+  .trip-art { @apply rounded-xl bg-[#f1f5ef] p-2; }
+  .trip-details h3 { @apply flex flex-wrap items-center gap-x-2 text-base; }
+  .trip-details small { @apply font-medium text-stone-600; }
+  .trip-details p { margin-top: .2rem; }
+  .trip-actions {
+    @apply flex max-w-72 flex-col items-end text-sm;
+  }
+  .trip-actions [role="status"] { @apply rounded-full px-3 py-1 font-semibold; }
+  .trip-actions .active { @apply bg-[#e4f2ea] text-forest; }
+  .trip-actions .inactive { @apply bg-stone-100 text-stone-700; }
+  @media (max-width: 740px) {
+    .panel.booking-card {
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      padding: .75rem;
+      gap: .35rem .6rem;
+    }
+    .trip-art { padding: .2rem; }
+    .trip-details { display: contents; }
+    .trip-details h3 { font-size: .92rem; }
+    .trip-details p, .trip-actions { grid-column: 1 / -1; margin: 0; }
+    .trip-actions { @apply max-w-full flex-row flex-wrap items-center justify-between gap-1; }
+  }
+
+  @media (max-width: 800px) {
+    .parking-banner { padding: 1.5rem; background-size: auto 8rem; }
+    .parking-banner h1, .parking-banner p { max-width: 55%; }
+  }
+  @media (max-width: 420px) {
+    header svg:first-child, .service svg { display: none; }
+    .service { font-size: .875rem; }
+    .service:lang(ml) { font-size: .8125rem; padding-block: .35rem; }
+    .parking-banner h1:lang(ml) { font-size: 1.375rem; }
+    .parking-banner p:lang(ml) { display: none; }
+    header button:lang(en) { font-size: .8rem; padding-inline: .5rem; }
+  }
+  @media (max-width: 560px) {
+    .parking-banner { padding: 1.25rem 1rem 6.25rem; background-size: auto 5.75rem; }
+    .parking-banner h1, .parking-banner p { max-width: 100%; }
+    .parking-banner p { font-size: .9rem; }
+    .services { width: 100%; }
+    .service { flex: 1; padding-inline: 4px; }
+    .filters { padding: 1rem; }
+    .picker select { font-size: .94rem; padding-inline: 2.1rem 1.4rem; }
+    .picker svg:first-child { left: 9px; width: 17px; }
+    .picker svg:last-child { right: 6px; }
+  }
+}
+
+
+@layer components {
+  .vehicle-types { @apply grid grid-cols-3 gap-2 sm:gap-4; }
+  .vehicle-types button {
+    @apply relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-[#74887e] bg-white px-1 py-3 text-forest sm:gap-3 lg:flex-row lg:text-left;
+  }
+  .vehicle-types button[aria-pressed=true], .floor-list button[aria-pressed=true] {
+    background: #fff2ad;
+    border-color: var(--color-forest);
+    box-shadow: inset 0 0 0 1px var(--color-forest);
+  }
+  .vehicle-types svg:first-child { width: min(90%, 8rem); }
+  .vehicle-types svg:last-child { position: absolute; right: .4rem; top: .4rem; }
+  .vehicle-types small { display: block; font-size: .8rem; }
+  .floor-list { @apply flex w-full flex-wrap gap-2 sm:w-auto; }
+  .floor-list button { @apply rounded-xl border border-[#74887e] px-3 py-2 text-sm font-semibold; }
+  .floor-list svg { display: inline; margin-right: .25rem; }
+  .floor-list span { display: block; font-size: .8rem; font-weight: 400; }
+  .lot { @apply rounded-2xl bg-[#e3e6db] p-2 sm:p-5; }
+  .lot > div { display: flex; justify-content: space-around; gap: clamp(4px, 1vw, 16px); }
+  .lot > p { @apply my-2 flex items-center justify-center gap-3 border-y border-dashed border-[#758477] py-2 text-sm font-semibold text-forest; }
+  .bay {
+    @apply flex min-w-0 flex-1 flex-col items-center justify-center rounded-lg border border-[#667b70] bg-white font-semibold text-forest sm:rounded-2xl;
+    max-width: 8rem;
+    height: clamp(92px, 13vw, 145px);
+    font-size: clamp(.6875rem, 2.8vw, 1rem);
+  }
+  .bay:disabled { border: 0; background: #d2d7cb; color: #354740; }
+  .bay svg[viewBox="0 0 48 96"] { height: 72%; width: 94%; color: #fafafa; filter: drop-shadow(1px 2px 2px #172d2733); }
+  .bay:nth-child(even) svg { color: #487387; }
+  .lot > div:first-child .bay:disabled svg { transform: rotate(180deg); }
+  .bay[aria-pressed=true] { background: #fff2ad; border: 2px solid var(--color-forest); }
+  .bay:enabled:hover { outline: 2px solid var(--color-forest); }
+  .bay-key { @apply flex flex-wrap justify-center gap-3 text-sm; }
+  .bay-key span::before { content: ''; display: inline-block; width: .875rem; height: .875rem; border: 1px solid #667b70; border-radius: 4px; margin-right: .35rem; vertical-align: -.1rem; }
+  .bay-key span:nth-child(2)::before { background: #fff2ad; }
+  .bay-key span:nth-child(3)::before { background: #8c9d94; }
+  @media (max-width: 420px) {
+    .vehicle-types svg:first-child { margin-top: .65rem; }
+    .vehicle-types small { font-size: .75rem; }
+    section[aria-labelledby="choose-space"] { padding-inline: .5rem; }
+    .floor-list button { flex: 1; padding-inline: .3rem; }
+  }
 }

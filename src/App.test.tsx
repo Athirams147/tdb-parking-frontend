@@ -299,6 +299,12 @@ test('books with the keyboard alone and focuses the live confirmation heading', 
   await user.tab()
   expect(screen.getByLabelText('Parking date')).toHaveFocus()
   await user.tab()
+  expect(screen.getByRole('button', { name: /Car.*Four-wheeler/i })).toHaveFocus()
+  await user.tab()
+  expect(screen.getByRole('button', { name: /Bike.*Two-wheeler/i })).toHaveFocus()
+  await user.tab()
+  expect(screen.getByRole('button', { name: /Bus.*Large vehicle/i })).toHaveFocus()
+  await user.tab()
   expect(slot).toHaveFocus()
   await user.keyboard(' ')
   await tabTo(screen.getByLabelText('Full name'))
@@ -314,4 +320,26 @@ test('books with the keyboard alone and focuses the live confirmation heading', 
   const heading = await screen.findByRole('heading', { name: /Booking confirmed/ })
   expect(heading).toHaveFocus()
   expect(screen.getByRole('status')).toContainElement(heading)
+})
+
+
+test('WhatsApp drafts follow the current filters and exclude personal details', async () => {
+  history.replaceState(null, '', '/?ground=nilakkal&date=2026-12-26&phone=9876543210#Anu')
+  const user = userEvent.setup()
+  render(<App />)
+  const link = await screen.findByRole<HTMLAnchorElement>('link', { name: 'Share on WhatsApp' })
+  const draft = new URL(link.href)
+  expect(draft.origin).toBe('https://wa.me')
+  expect(draft.searchParams.get('text')).toBe(
+    'Nilakkal parking for this Saturday (26 December 2026)\n' +
+    location.origin + '/?ground=nilakkal&date=2026-12-26',
+  )
+  await user.selectOptions(screen.getByLabelText('Parking ground'), 'pamba')
+  await user.selectOptions(screen.getByLabelText('Parking date'), '2026-12-27')
+  await user.click(screen.getByRole('button', { name: 'മലയാളം' }))
+  const localized = screen.getByRole<HTMLAnchorElement>('link', { name: 'വാട്സ്ആപ്പിൽ പങ്കിടുക' })
+  const text = new URL(localized.href).searchParams.get('text')
+  expect(text).toContain('പമ്പ')
+  expect(text).toContain('ground=pamba&date=2026-12-27')
+  expect(text).not.toContain('9876543210')
 })

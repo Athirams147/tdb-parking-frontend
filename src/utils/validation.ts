@@ -19,5 +19,6 @@ export function validate(request: BookingRequest) {
       errors[i] = 'Each vehicle must have a different registration.'
     }
   })
-  return { errors, data: { windowId: request.windowId, name, phone, vehicles } }
+  return { errors, data: { windowId: request.windowId, name, phone, vehicles,
+    kind: request.kind ?? 'Car', spaces: request.spaces?.slice() } }
 }

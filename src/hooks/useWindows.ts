@@ -1,3 +1,4 @@
+import type { VehicleKind } from '../api/types'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/mockApi'
 
@@ -30,7 +31,8 @@ export function useList<T>(load: () => Promise<T[]>) {
   return { items, setItems, error, retry }
 }
 
-export function useWindows(groundId: string, date: string) {
-  const load = useCallback(() => api.getWindows(groundId, date), [groundId, date])
+export function useWindows(groundId: string, date: string, kind: VehicleKind) {
+  const load = useCallback(() => kind === 'Car' ? api.getWindows(groundId, date)
+    : api.getWindows(groundId, date, kind), [groundId, date, kind])
   return useList(load)
 }

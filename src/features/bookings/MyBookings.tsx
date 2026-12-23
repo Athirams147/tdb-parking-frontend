@@ -1,3 +1,7 @@
+import { MapPin } from 'lucide-react'
+import { VehicleArt } from '../parking/VehicleArt'
+import { floorLabel } from '../../api/spaces'
+import { duration } from '../../api/planner'
 import { useLanguage } from '../../i18n/translations'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/mockApi'
@@ -5,6 +9,7 @@ import type { Booking } from '../../api/types'
 import { normalizePhone, validMobile } from '../../utils/validation'
 
 interface Props {
+  trips?: Booking[]
   busy: boolean
   changePending: (delta: number) => void
 }
@@ -54,15 +59,27 @@ function BookingCard({ booking, changePending }: {
   }
 
   return (
-    <article className="panel space-y-3" aria-labelledby={booking.id}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 ref={heading} tabIndex={-1} id={booking.id} className="text-lg font-semibold">{translate(booking.groundName)} · {booking.id}</h3>
-        <p role="status" className="font-semibold text-forest">
-          {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
+    <article className="panel booking-card" aria-labelledby={booking.id}>
+      <div className="trip-art" aria-hidden="true">
+        <VehicleArt kind={booking.kind ?? 'Car'} />
+      </div>
+      <div className="trip-details">
+        <h3 ref={heading} tabIndex={-1} id={booking.id}>
+          <span className="place"><MapPin size={16} aria-hidden="true" />
+            {translate(booking.temple)}{booking.temple !== booking.groundName && ' · ' + translate(booking.groundName)}
+          </span>
+          <small>{booking.id}</small>
+        </h3>
+        <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')} – {formatTime(booking.start + duration)}</p>
+        <p className="text-stone-600">
+          {t(booking.kind ?? 'Car')} · {booking.vehicles.join(', ')}
+          {booking.spaces?.map(id => <strong key={id}> · {t(floorLabel(id))} {id}</strong>)}
         </p>
       </div>
-      <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')}</p>
-      <p>{t('Vehicles')}: {booking.vehicles.join(', ')}</p>
+      <div className="trip-actions">
+        <p role="status" className={cancelled || pending ? 'inactive' : 'active'}>
+          {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
+        </p>
       {error && <p role="alert">{t('Cancellation failed for')} {booking.id}. {translate(error)}</p>}
       {!cancelled && !pending && (started
         ? <p>{t('This parking window has started and can no longer be cancelled.')}</p>
@@ -82,11 +99,12 @@ function BookingCard({ booking, changePending }: {
             </div>
           </div>
         ))}
+      </div>
     </article>
   )
 }
 
-export function MyBookings({ busy, changePending }: Props) {
+export function MyBookings({ trips, busy, changePending }: Props) {
   const { t, translate } = useLanguage()
   const [phone, setPhone] = useState('')
   const [results, setResults] = useState<Booking[]>()
@@ -123,9 +141,9 @@ export function MyBookings({ busy, changePending }: Props) {
   }
 
   return (
-    <section aria-labelledby="my-bookings" className="space-y-4">
+    <section aria-labelledby="my-bookings" className="space-y-3">
       <h2 id="my-bookings" className="text-xl font-semibold">{t('My Bookings')}</h2>
-      <form onSubmit={search} noValidate className="panel flex flex-col gap-4 sm:flex-row sm:items-end">
+      {!trips && <form onSubmit={search} noValidate className="panel lookup flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="grow">{t('Mobile number')}
           <input type="tel" required autoComplete="tel" value={phone} disabled={busy}
             aria-invalid={Boolean(error && !validMobile(digits))}
@@ -133,11 +151,12 @@ export function MyBookings({ busy, changePending }: Props) {
             onChange={event => { clearResults(); setPhone(event.target.value) }} />
         </label>
         <button type="submit" className="primary" disabled={busy || loading}>{t('Search bookings')}</button>
-      </form>
+      </form>}
+      {trips?.length === 0 && <p role="status">{t('No saved trips yet.')}</p>}
       {loading && <p role="status">{t('Looking up bookings…')}</p>}
       {error && <p id="lookup-error" role="alert">{translate(error)}</p>}
       {results?.length === 0 && <p role="status">{t('No bookings found for this number.')}</p>}
-      {results?.map(booking => (
+      {(trips ?? results)?.map(booking => (
         <BookingCard key={booking.id} booking={booking} changePending={changePending} />
       ))}
     </section>
