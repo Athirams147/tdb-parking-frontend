@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SquareParking } from 'lucide-react'
 import { api } from './api/mockApi'
 import type { Ground, ParkingWindow } from './api/types'
@@ -6,15 +6,16 @@ import { GroundSelector } from './features/parking/GroundSelector'
 import { WindowList } from './features/parking/WindowList'
 import { BookingForm } from './features/parking/BookingForm'
 import { useList, useWindows } from './hooks/useWindows'
-import { formatTime } from './utils/dateTime'
+import { LanguageContext, useLanguage, type Language } from './i18n/translations'
 import { useFilters } from './hooks/useFilters'
 import { CopyLink } from './features/parking/CopyLink'
 import { MyBookings } from './features/bookings/MyBookings'
 
 function RequestState({ error, retry, label }: { error: string; retry: () => void; label: string }) {
+  const { t } = useLanguage()
   return error ? (
-    <div role="alert">{error} <button className="primary" onClick={retry}>Retry</button></div>
-  ) : <p role="status">Loading {label}…</p>
+    <div role="alert">{t('Unable to load parking information.')} <button className="primary" onClick={retry}>{t('Retry')}</button></div>
+  ) : <p role="status">{label}</p>
 }
 
 function ParkingDay({ ground, date, pending, setPending }: {
@@ -25,7 +26,10 @@ function ParkingDay({ ground, date, pending, setPending }: {
 }) {
   const { items, setItems, error, retry } = useWindows(ground.id, date)
   const [selected, setSelected] = useState('')
-  const [success, setSuccess] = useState('')
+  const { t, translate, formatTime } = useLanguage()
+  const [success, setSuccess] = useState<{ slot: ParkingWindow; reference: string }>()
+  const confirmation = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (success) confirmation.current?.focus() }, [success])
   const [now, setNow] = useState(Date.now)
 
   useEffect(() => {
@@ -38,30 +42,58 @@ function ParkingDay({ ground, date, pending, setPending }: {
 
   function booked(updated: ParkingWindow, reference: string) {
     setItems(list => list?.map(slot => slot.id === updated.id ? updated : slot))
-    setSuccess('Booking confirmed for ' + ground.name + ' at ' + formatTime(updated.start)
-      + ' IST. Reference ' + reference + '. ' + updated.remaining + ' spaces remaining.')
+    setSuccess({ slot: updated, reference })
     setSelected('')
   }
 
-  if (!items) return <RequestState error={error} retry={retry} label="time slots" />
-  if (!items.length) return <p role="status">No time slots for this date. Choose another date.</p>
+  if (!items) return <RequestState error={error} retry={retry} label={t('Loading time slots…')} />
+  if (!items.length) return <p role="status">{t('No time slots for this date. Choose another date.')}</p>
   const slot = items.find(item => item.id === selected)
   return (
     <>
       <WindowList slots={items} selected={selected} now={now}
-        onSelect={id => { setSelected(id); setSuccess('') }} />
-      {success && <p role="status" className="panel font-semibold text-forest">{success}</p>}
+        onSelect={id => { setSelected(id); setSuccess(undefined) }} />
+      <div aria-live="polite" aria-atomic="true" role={success ? 'status' : undefined}>
+        {success && <div className="panel text-forest">
+          <h2 ref={confirmation} tabIndex={-1} className="text-xl font-semibold">
+            {t('Booking confirmed')} · {t('Reference')} {success.reference}
+          </h2>
+          <p>{translate(ground.name)} · {formatTime(success.slot.start)} {t('IST')} · {success.slot.remaining} {t('spaces remaining.')}</p>
+        </div>}
+      </div>
       {slot && (slot.start <= now && !pending
-        ? <p role="alert">This window has started. Choose another start time.</p>
-        : <BookingForm key={slot.id} slot={slot} ground={ground.name} pending={pending}
+        ? <p role="alert">{t('This window has started. Choose another start time.')}</p>
+        : <BookingForm key={slot.id} slot={slot} ground={translate(ground.name)} pending={pending}
             setPending={setPending} onSuccess={booked} />)}
       {!slot && !items.some(item => item.start > now && item.remaining > 0) &&
-        <p>No spaces available. Choose another date or ground.</p>}
+        <p>{t('No spaces available. Choose another date or ground.')}</p>}
     </>
   )
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    try { return localStorage.getItem('language') === 'ml' ? 'ml' : 'en' }
+    catch { return 'en' }
+  })
+  useEffect(() => {
+    document.documentElement.lang = language
+    try { localStorage.setItem('language', language) }
+    catch { /* Storage may be blocked. Keep the choice for this session. */ }
+  }, [language])
+
+  return (
+    <LanguageContext.Provider value={language}>
+      <ParkingApp toggle={() => setLanguage(language === 'en' ? 'ml' : 'en')} />
+    </LanguageContext.Provider>
+  )
+}
+
+function ParkingApp({ toggle }: { toggle: () => void }) {
+  const { t, malayalam } = useLanguage()
+  useEffect(() => {
+    document.title = t('Pilgrim Parking') + ' | ' + t('Travancore Devaswom Board')
+  }, [t])
   const { items, error, retry } = useList(api.getGrounds)
   const { dates, date, ground, url, select } = useFilters(items)
   const [pending, setPending] = useState(false)
@@ -71,26 +103,30 @@ export default function App() {
   return (
     <>
       <header className="border-b-4 border-gold bg-forest text-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-5 text-lg font-semibold">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-5 text-lg font-semibold">
           <SquareParking aria-hidden="true" className="size-8 shrink-0" />
-          Travancore Devaswom Board
+          <span className="flex-1">{t('Travancore Devaswom Board')}</span>
+          <button type="button" onClick={toggle} lang={malayalam ? 'en' : 'ml'}
+            className="min-h-11 rounded-lg border border-white px-3 text-base">
+            {malayalam ? 'English' : 'മലയാളം'}
+          </button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-6 px-5 py-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-3xl font-bold text-forest">Pilgrim Parking</h1>
+          <h1 className="text-3xl font-bold text-forest">{t('Pilgrim Parking')}</h1>
           {!showBookings && url && <CopyLink key={url} url={url} />}
         </div>
-        <div role="group" aria-label="Parking services" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('Parking services')} className="flex flex-wrap gap-2">
           <button className="service" aria-pressed={!showBookings} disabled={cancellations > 0}
-            onClick={() => setShowBookings(false)}>Find parking</button>
+            onClick={() => setShowBookings(false)}>{t('Find parking')}</button>
           <button className="service" aria-pressed={showBookings} disabled={pending}
-            onClick={() => setShowBookings(true)}>My Bookings</button>
+            onClick={() => setShowBookings(true)}>{t('My Bookings')}</button>
         </div>
         {showBookings ? <MyBookings busy={cancellations > 0}
           changePending={delta => setCancellations(count => count + delta)} />
-          : !items ? <RequestState error={error} retry={retry} label="parking grounds" />
-          : !ground ? <p role="status">No parking grounds available.</p>
+          : !items ? <RequestState error={error} retry={retry} label={t('Loading parking grounds…')} />
+          : !ground ? <p role="status">{t('No parking grounds available.')}</p>
           : <fieldset disabled={pending} className="space-y-6">
               <GroundSelector grounds={items} groundId={ground.id} dates={dates} date={date}
                 onGround={id => select(id, date)} onDate={day => select(ground.id, day)} />

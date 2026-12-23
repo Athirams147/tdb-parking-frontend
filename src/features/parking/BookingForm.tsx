@@ -1,7 +1,7 @@
+import { useLanguage } from '../../i18n/translations'
 import { useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/mockApi'
 import type { ParkingWindow } from '../../api/types'
-import { formatDate, formatTime } from '../../utils/dateTime'
 import { validate } from '../../utils/validation'
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Props) {
+  const { t, translate, formatTime, formatDate } = useLanguage()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [vehicles, setVehicles] = useState([''])
@@ -48,7 +49,7 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
 
   function feedback(key: string) {
     return submitted && errors[key]
-      ? <span className="block text-sm text-red-800" id={'error-' + key}>{errors[key]}</span>
+      ? <span className="block text-sm text-red-800" id={'error-' + key}>{translate(errors[key])}</span>
       : null
   }
 
@@ -60,22 +61,22 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
   return (
     <form noValidate onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
       <div className="panel grid gap-4">
-        <h2 className="text-xl font-semibold">Pilgrim details</h2>
+        <h2 className="text-xl font-semibold">{t('Pilgrim details')}</h2>
         <div>
-          <label>Full name
+          <label>{t('Full name')}
             <input required autoComplete="name" value={name} {...accessibility('name')}
               onChange={event => setName(event.target.value)} />
           </label>
           {feedback('name')}
         </div>
         <div>
-          <label>Mobile number
+          <label>{t('Mobile number')}
             <input required type="tel" autoComplete="tel" placeholder="9876543210" value={phone}
               {...accessibility('phone')} onChange={event => setPhone(event.target.value)} />
           </label>
           {feedback('phone')}
         </div>
-        <label>Number of spaces
+        <label>{t('Number of spaces')}
           <select value={vehicles.length} onChange={event => {
             const count = Number(event.target.value)
             setVehicles(Array.from({ length: count }, (_, i) => vehicles[i] ?? ''))
@@ -85,7 +86,7 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
         </label>
         {vehicles.map((vehicle, i) => (
           <div key={i}>
-            <label>Vehicle registration {i + 1}
+            <label>{t('Vehicle registration')} {i + 1}
               <input required value={vehicle} autoCapitalize="characters" placeholder="KL 01 AB 1234"
                 {...accessibility(String(i))}
                 onChange={event => setVehicles(vehicles.map((v, j) => j === i ? event.target.value : v))} />
@@ -95,16 +96,16 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
         ))}
       </div>
       <aside className="panel space-y-3">
-        <h2 className="text-xl font-semibold">Booking summary</h2>
+        <h2 className="text-xl font-semibold">{t('Booking summary')}</h2>
         <p className="font-semibold text-forest">{ground}</p>
-        <p>{formatDate(slot.date)} · {formatTime(slot.start)} IST</p>
-        <p>Spaces requested: {vehicles.length}</p>
-        {submitted && Object.keys(errors).length > 0 && <p role="alert">Check the highlighted fields.</p>}
-        {failure && <p role="alert">{retry ? failure.message :
-          'Details changed. Submitting will start a new booking. Restore the previous details to retry.'}</p>}
-        {pending && <p role="status">Reserving your parking spaces. Please wait.</p>}
+        <p>{formatDate(slot.date)} · {formatTime(slot.start)} {t('IST')}</p>
+        <p>{t('Spaces requested')}: {vehicles.length}</p>
+        {submitted && Object.keys(errors).length > 0 && <p role="alert">{t('Check the highlighted fields.')}</p>}
+        {failure && <p role="alert">{retry ? translate(failure.message) :
+          t('Details changed. Submitting will start a new booking. Restore the previous details to retry.')}</p>}
+        {pending && <p role="status">{t('Reserving your parking spaces. Please wait.')}</p>}
         <button className="primary w-full" type="submit" disabled={pending}>
-          {pending ? 'Booking…' : retry ? 'Retry booking' : 'Book parking'}
+          {pending ? t('Booking…') : retry ? t('Retry booking') : t('Book parking')}
         </button>
       </aside>
     </form>

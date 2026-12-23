@@ -1,7 +1,7 @@
+import { useLanguage } from '../../i18n/translations'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/mockApi'
 import type { Booking } from '../../api/types'
-import { formatDate, formatTime } from '../../utils/dateTime'
 import { normalizePhone, validMobile } from '../../utils/validation'
 
 interface Props {
@@ -13,6 +13,7 @@ function BookingCard({ booking, changePending }: {
   booking: Booking
   changePending: Props['changePending']
 }) {
+  const { t, translate, malayalam, formatTime, formatDate } = useLanguage()
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
   const [status, setStatus] = useState(booking.status)
@@ -55,27 +56,29 @@ function BookingCard({ booking, changePending }: {
   return (
     <article className="panel space-y-3" aria-labelledby={booking.id}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 ref={heading} tabIndex={-1} id={booking.id} className="text-lg font-semibold">{booking.groundName} · {booking.id}</h3>
+        <h3 ref={heading} tabIndex={-1} id={booking.id} className="text-lg font-semibold">{translate(booking.groundName)} · {booking.id}</h3>
         <p role="status" className="font-semibold text-forest">
-          {pending ? 'Cancelled · update pending' : cancelled ? 'Cancelled' : 'Confirmed'}
+          {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
         </p>
       </div>
-      <p>{formatDate(booking.date)} · {formatTime(booking.start)} IST</p>
-      <p>Vehicles: {booking.vehicles.join(', ')}</p>
-      {error && <p role="alert">Cancellation failed for {booking.id}. {error}</p>}
+      <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')}</p>
+      <p>{t('Vehicles')}: {booking.vehicles.join(', ')}</p>
+      {error && <p role="alert">{t('Cancellation failed for')} {booking.id}. {translate(error)}</p>}
       {!cancelled && !pending && (started
-        ? <p>This parking window has started and can no longer be cancelled.</p>
+        ? <p>{t('This parking window has started and can no longer be cancelled.')}</p>
         : (
           <div className="space-y-2">
-            {confirming && <p id={'confirm-' + booking.id}>Cancel {booking.id} and release all its parking spaces?</p>}
+            {confirming && <p id={'confirm-' + booking.id}>{malayalam
+              ? booking.id + ' റദ്ദാക്കി എല്ലാ പാർക്കിങ് ഇടങ്ങളും ഒഴിവാക്കണോ?'
+              : 'Cancel ' + booking.id + ' and release all its parking spaces?'}</p>}
             <div className="flex flex-wrap gap-3">
               <button type="button" aria-expanded={confirming} aria-describedby={booking.id}
                 className={confirming ? 'primary' : 'min-h-11 font-semibold text-red-800 underline'}
                 onClick={() => { setError(''); setConfirming(!confirming) }}>
-                {confirming ? 'Keep booking' : 'Cancel booking'}
+                {confirming ? t('Keep booking') : t('Cancel booking')}
               </button>
               {confirming && <button type="button" className="min-h-11 px-3 font-semibold text-red-800"
-                aria-describedby={'confirm-' + booking.id} onClick={cancel}>Confirm cancellation</button>}
+                aria-describedby={'confirm-' + booking.id} onClick={cancel}>{t('Confirm cancellation')}</button>}
             </div>
           </div>
         ))}
@@ -84,6 +87,7 @@ function BookingCard({ booking, changePending }: {
 }
 
 export function MyBookings({ busy, changePending }: Props) {
+  const { t, translate } = useLanguage()
   const [phone, setPhone] = useState('')
   const [results, setResults] = useState<Booking[]>()
   const [loading, setLoading] = useState(false)
@@ -120,19 +124,19 @@ export function MyBookings({ busy, changePending }: Props) {
 
   return (
     <section aria-labelledby="my-bookings" className="space-y-4">
-      <h2 id="my-bookings" className="text-xl font-semibold">My Bookings</h2>
+      <h2 id="my-bookings" className="text-xl font-semibold">{t('My Bookings')}</h2>
       <form onSubmit={search} noValidate className="panel flex flex-col gap-4 sm:flex-row sm:items-end">
-        <label className="grow">Mobile number
+        <label className="grow">{t('Mobile number')}
           <input type="tel" required autoComplete="tel" value={phone} disabled={busy}
             aria-invalid={Boolean(error && !validMobile(digits))}
             aria-describedby={error ? 'lookup-error' : undefined}
             onChange={event => { clearResults(); setPhone(event.target.value) }} />
         </label>
-        <button type="submit" className="primary" disabled={busy || loading}>Search bookings</button>
+        <button type="submit" className="primary" disabled={busy || loading}>{t('Search bookings')}</button>
       </form>
-      {loading && <p role="status">Looking up bookings…</p>}
-      {error && <p id="lookup-error" role="alert">{error}</p>}
-      {results?.length === 0 && <p role="status">No bookings found for this number.</p>}
+      {loading && <p role="status">{t('Looking up bookings…')}</p>}
+      {error && <p id="lookup-error" role="alert">{translate(error)}</p>}
+      {results?.length === 0 && <p role="status">{t('No bookings found for this number.')}</p>}
       {results?.map(booking => (
         <BookingCard key={booking.id} booking={booking} changePending={changePending} />
       ))}

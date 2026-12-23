@@ -43,12 +43,35 @@ No backend, credentials or environment variables are required.
 | `npm run build` | Type-check with strict TypeScript and build into `dist/` |
 | `npm run preview` | Serve the production build locally after building |
 
+## Language and keyboard access
+
+Use the header button to switch between English and Malayalam. The browser
+remembers the choice when local storage is available. Both languages use
+Indian Standard Time. The URL shares only the ground and date.
+
+1. Press Tab to reach Parking ground and use the arrow keys to choose a ground.
+2. Tab to Parking date and choose tomorrow. Wait for the time slots to load.
+3. Tab to an available slot and press Space. Full and started slots are skipped.
+4. Continue with Tab through name, mobile number, space count and one registration
+   per vehicle. Use Shift+Tab to go back.
+5. Press Enter on Book parking. A successful booking focuses the confirmation
+   heading. After a network error, retry with the same details.
+
 ## Project layout
 
 - `src/main.tsx` mounts React in Strict Mode.
 - `src/App.tsx` connects ground and date selection to the daily booking flow.
 - `src/features/parking/` contains the selectors, window cards and booking form.
+- `src/features/bookings/` handles phone lookup, cancellation and rollback.
+- `src/i18n/translations.ts` provides English and Malayalam interface text.
 - `src/api/` owns mock data and reservations. `src/utils/` shares validation and IST formatting.
 - `src/index.css` defines Tailwind theme colors and keyboard focus styles.
 - `src/App.test.tsx` checks user interactions. `src/api/mockApi.test.ts` checks reservation rules.
 - `src/test/setup.ts` registers DOM assertions and cleans up after each test.
+
+## Assessment pull requests
+
+- [P1 — Parking windows and booking](https://github.com/Athirams147/tdb-parking-frontend/pull/1)
+- [P2 — Shareable filters](https://github.com/Athirams147/tdb-parking-frontend/pull/2)
+- [P3 — Safe submit](https://github.com/Athirams147/tdb-parking-frontend/pull/3)
+- [P4 — My Bookings](https://github.com/Athirams147/tdb-parking-frontend/pull/4)

@@ -17,6 +17,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  localStorage.removeItem('language')
 })
 
 test('identifies the board and parking service through page landmarks', async () => {
@@ -257,4 +258,60 @@ test('formatting changes keep the key but changing the pilgrim starts a new inte
   const keys = submit.mock.calls.map(([data]) => data.idempotencyKey)
   expect(keys[1]).toBe(keys[0])
   expect(keys[2]).not.toBe(keys[0])
+})
+
+
+test('switches labels and IST dates, translates validation and restores Malayalam', async () => {
+  const user = userEvent.setup()
+  const view = render(<App />)
+  await user.click(await screen.findByRole('button', { name: /6:00 am.*10 remaining/i }))
+  await user.type(screen.getByLabelText('Full name'), 'Anu')
+  await user.click(screen.getByRole('button', { name: 'മലയാളം' }))
+  expect(document.documentElement.lang).toBe('ml')
+  expect(screen.getByLabelText('മുഴുവൻ പേര്')).toHaveValue('Anu')
+  expect(screen.getByLabelText('പാർക്കിങ് സ്ഥലം')).toHaveDisplayValue('നിലയ്ക്കൽ')
+  const date = new Intl.DateTimeFormat('ml-IN', {
+    timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(Date.now())
+  expect(screen.getByLabelText('പാർക്കിങ് തീയതി')).toHaveDisplayValue(date)
+  await user.click(screen.getByRole('button', { name: 'പാർക്കിങ് ബുക്ക് ചെയ്യുക' }))
+  const mobile = screen.getByLabelText('മൊബൈൽ നമ്പർ')
+  expect(mobile).toBeInvalid()
+  expect(mobile).toHaveAccessibleDescription(/അക്ക നമ്പർ/)
+  expect(localStorage.getItem('language')).toBe('ml')
+  view.unmount()
+  render(<App />)
+  expect(await screen.findByLabelText('പാർക്കിങ് സ്ഥലം')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'English' }))
+  expect(document.documentElement.lang).toBe('en')
+  expect(screen.getByLabelText('Parking date')).toBeVisible()
+})
+
+test('books with the keyboard alone and focuses the live confirmation heading', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  const slot = await screen.findByRole('button', { name: /6:00 am.*10 remaining/i })
+  async function tabTo(target: HTMLElement) {
+    for (let i = 0; i < 20 && target !== document.activeElement; i++) await user.tab()
+    expect(target).toHaveFocus()
+  }
+  await tabTo(screen.getByLabelText('Parking ground'))
+  await user.tab()
+  expect(screen.getByLabelText('Parking date')).toHaveFocus()
+  await user.tab()
+  expect(slot).toHaveFocus()
+  await user.keyboard(' ')
+  await tabTo(screen.getByLabelText('Full name'))
+  await user.keyboard('Anu{Tab}')
+  expect(screen.getByLabelText('Mobile number')).toHaveFocus()
+  await user.keyboard('9876543210{Tab}')
+  expect(screen.getByLabelText('Number of spaces')).toHaveFocus()
+  await user.tab()
+  expect(screen.getByLabelText('Vehicle registration 1')).toHaveFocus()
+  await user.keyboard('KL01AB1234{Tab}')
+  expect(screen.getByRole('button', { name: 'Book parking' })).toHaveFocus()
+  await user.keyboard('{Enter}')
+  const heading = await screen.findByRole('heading', { name: /Booking confirmed/ })
+  expect(heading).toHaveFocus()
+  expect(screen.getByRole('status')).toContainElement(heading)
 })
