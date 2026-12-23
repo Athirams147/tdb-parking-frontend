@@ -6,7 +6,9 @@ import { GroundSelector } from './features/parking/GroundSelector'
 import { WindowList } from './features/parking/WindowList'
 import { BookingForm } from './features/parking/BookingForm'
 import { useList, useWindows } from './hooks/useWindows'
-import { parkingDates, formatTime } from './utils/dateTime'
+import { formatTime } from './utils/dateTime'
+import { useFilters } from './hooks/useFilters'
+import { CopyLink } from './features/parking/CopyLink'
 
 function RequestState({ error, retry, label }: { error: string; retry: () => void; label: string }) {
   return error ? (
@@ -60,11 +62,8 @@ function ParkingDay({ ground, date, pending, setPending }: {
 
 export default function App() {
   const { items, error, retry } = useList(api.getGrounds)
-  const [dates] = useState(() => parkingDates())
-  const [date, setDate] = useState(dates[0])
-  const [groundId, setGroundId] = useState('')
+  const { dates, date, ground, url, select } = useFilters(items)
   const [pending, setPending] = useState(false)
-  const ground = items?.find(item => item.id === groundId) ?? items?.[0]
 
   return (
     <>
@@ -75,13 +74,16 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-6 px-5 py-8">
-        <h1 className="text-3xl font-bold text-forest">Pilgrim Parking</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-3xl font-bold text-forest">Pilgrim Parking</h1>
+          {url && <CopyLink key={url} url={url} />}
+        </div>
         {!items ? <RequestState error={error} retry={retry} label="parking grounds" />
           : !ground ? <p role="status">No parking grounds available.</p>
           : <fieldset disabled={pending} className="space-y-6">
               <GroundSelector grounds={items} groundId={ground.id} dates={dates} date={date}
-                onGround={setGroundId} onDate={setDate} />
-              <ParkingDay key={ground.id + date} ground={ground} date={date}
+                onGround={id => select(id, date)} onDate={day => select(ground.id, day)} />
+              <ParkingDay key={url} ground={ground} date={date}
                 pending={pending} setPending={setPending} />
             </fieldset>}
       </main>
