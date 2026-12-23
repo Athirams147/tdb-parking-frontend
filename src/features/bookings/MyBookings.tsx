@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { api } from '../../api/mockApi'
+import type { Booking } from '../../api/types'
+import { formatDate, formatTime } from '../../utils/dateTime'
+import { normalizePhone, validMobile } from '../../utils/validation'
+
+interface Props {
+  busy: boolean
+  changePending: (delta: number) => void
+}
+
+function BookingCard({ booking, changePending }: {
+  booking: Booking
+  changePending: Props['changePending']
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [status, setStatus] = useState(booking.status)
+  const [error, setError] = useState('')
+  const [started, setStarted] = useState(() => booking.start <= Date.now())
+  const locked = useRef(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const cancelled = status === 'cancelled'
+
+  useEffect(() => {
+    if (started || cancelled) return
+    const timer = setTimeout(() => setStarted(true), Math.max(0, booking.start - Date.now()))
+    return () => clearTimeout(timer)
+  }, [started, cancelled, booking.start])
+
+  async function cancel() {
+    if (locked.current || cancelled) return
+    if (booking.start <= Date.now()) {
+      setStarted(true)
+      return
+    }
+    locked.current = true
+    heading.current?.focus()
+    setConfirming(false)
+    setPending(true)
+    changePending(1)
+    try {
+      await api.cancelBooking(booking.id)
+      setStatus('cancelled')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Please try again.')
+    } finally {
+      // Removing the pending overlay restores only this card on failure.
+      setPending(false)
+      changePending(-1)
+      locked.current = false
+    }
+  }
+
+  return (
+    <article className="panel space-y-3" aria-labelledby={booking.id}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 ref={heading} tabIndex={-1} id={booking.id} className="text-lg font-semibold">{booking.groundName} · {booking.id}</h3>
+        <p role="status" className="font-semibold text-forest">
+          {pending ? 'Cancelled · update pending' : cancelled ? 'Cancelled' : 'Confirmed'}
+        </p>
+      </div>
+      <p>{formatDate(booking.date)} · {formatTime(booking.start)} IST</p>
+      <p>Vehicles: {booking.vehicles.join(', ')}</p>
+      {error && <p role="alert">Cancellation failed for {booking.id}. {error}</p>}
+      {!cancelled && !pending && (started
+        ? <p>This parking window has started and can no longer be cancelled.</p>
+        : (
+          <div className="space-y-2">
+            {confirming && <p id={'confirm-' + booking.id}>Cancel {booking.id} and release all its parking spaces?</p>}
+            <div className="flex flex-wrap gap-3">
+              <button type="button" aria-expanded={confirming} aria-describedby={booking.id}
+                className={confirming ? 'primary' : 'min-h-11 font-semibold text-red-800 underline'}
+                onClick={() => { setError(''); setConfirming(!confirming) }}>
+                {confirming ? 'Keep booking' : 'Cancel booking'}
+              </button>
+              {confirming && <button type="button" className="min-h-11 px-3 font-semibold text-red-800"
+                aria-describedby={'confirm-' + booking.id} onClick={cancel}>Confirm cancellation</button>}
+            </div>
+          </div>
+        ))}
+    </article>
+  )
+}
+
+export function MyBookings({ busy, changePending }: Props) {
+  const [phone, setPhone] = useState('')
+  const [results, setResults] = useState<Booking[]>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef(0)
+  const digits = normalizePhone(phone)
+
+  function clearResults() {
+    request.current++
+    setResults(undefined)
+    setError('')
+    setLoading(false)
+  }
+
+  async function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || loading) return
+    clearResults()
+    if (!validMobile(digits)) {
+      setError('Enter a 10-digit Indian mobile number starting with 6–9, optionally prefixed by +91.')
+      return
+    }
+    const current = request.current
+    setLoading(true)
+    try {
+      const list = await api.getBookings(digits)
+      if (current === request.current) setResults(list)
+    } catch {
+      if (current === request.current) setError('Could not load bookings. Search again to retry.')
+    } finally {
+      if (current === request.current) setLoading(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="my-bookings" className="space-y-4">
+      <h2 id="my-bookings" className="text-xl font-semibold">My Bookings</h2>
+      <form onSubmit={search} noValidate className="panel flex flex-col gap-4 sm:flex-row sm:items-end">
+        <label className="grow">Mobile number
+          <input type="tel" required autoComplete="tel" value={phone} disabled={busy}
+            aria-invalid={Boolean(error && !validMobile(digits))}
+            aria-describedby={error ? 'lookup-error' : undefined}
+            onChange={event => { clearResults(); setPhone(event.target.value) }} />
+        </label>
+        <button type="submit" className="primary" disabled={busy || loading}>Search bookings</button>
+      </form>
+      {loading && <p role="status">Looking up bookings…</p>}
+      {error && <p id="lookup-error" role="alert">{error}</p>}
+      {results?.length === 0 && <p role="status">No bookings found for this number.</p>}
+      {results?.map(booking => (
+        <BookingCard key={booking.id} booking={booking} changePending={changePending} />
+      ))}
+    </section>
+  )
+}
