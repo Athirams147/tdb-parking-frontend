@@ -1,12 +1,13 @@
 # TDB Pilgrim Parking
 
 Mobile-first parking application for Travancore Devaswom Board pilgrims.
-## Local interview demo
+
+## Multi-temple parking
 
 This branch extends the assessment with an illustrative temple parking directory.
 The locations, timings and capacities are examples. Use fictional data only.
 
-1. Choose **Demo sign in** and enter Anu and 9876543210. This is a browser
+1. Choose **Sign in** and enter Anu and 9876543210. This is a browser
    profile, with no identity verification. Anyone using this number in the same
    browser can see and cancel the saved bookings.
 2. Choose Vaikom, West Gate, tomorrow at 6 AM IST, and book KL01AB1234.
@@ -26,7 +27,7 @@ browser origin. Clear site data to reset them. Use a single tab for the demo.
 
 Select Nilamel, tomorrow, Car and 6 AM. Switch between Ground floor and
 First floor to see the free counts and numbered spaces. Parked vehicles mark
-unavailable bays. Choosing an available bay opens demo sign-in for guests.
+unavailable bays. Choosing an available bay opens the Sign in dialog for guests.
 After sign-in, choose one space per vehicle on the same floor, enter registrations
 and submit. My Bookings shows the assigned floor and bay after refresh.
 Bike and car parking have separate levels of inventory. Buses use a separate
@@ -105,3 +106,4 @@ Indian Standard Time. The URL shares only the ground and date.
 - [P2 — Shareable filters](https://github.com/Athirams147/tdb-parking-frontend/pull/2)
 - [P3 — Safe submit](https://github.com/Athirams147/tdb-parking-frontend/pull/3)
 - [P4 — My Bookings](https://github.com/Athirams147/tdb-parking-frontend/pull/4)
+- [P5 — Accessibility and Malayalam](https://github.com/Athirams147/tdb-parking-frontend/pull/5)

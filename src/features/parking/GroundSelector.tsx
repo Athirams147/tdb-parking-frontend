@@ -23,7 +23,7 @@ export function GroundSelector({ grounds, dates, groundId, date, onGround, onDat
       }}>
         <summary id="temple-guide" className="min-h-11 cursor-pointer py-2 font-semibold text-forest">{t('Temple parking guide')}</summary>
         <table className="w-full table-fixed text-left text-sm">
-          <caption className="pb-3 text-left">{t('Demo locations · 3 hours per booking')}</caption>
+          <caption className="pb-3 text-left">{t('Locations · 3 hours per booking')}</caption>
           <thead><tr><th>{t('Temple')}</th><th>{t('Parking ground')}</th></tr></thead>
           <tbody>{temples.map(name => (
             <tr key={name} className="border-t border-stone-200">

@@ -54,10 +54,10 @@ export function SessionPanel({ dialog, session, onChange, busy }: Props) {
           sessionStorage.removeItem(sessionKey)
           onChange(null)
         }}><LogOut size={18} aria-hidden="true" />{t('Sign out')}</button>
-        : <button className="primary" disabled={busy} onClick={() => dialog.current?.showModal()}>{t('Demo sign in')}</button>}
+        : <button className="primary" disabled={busy} onClick={() => dialog.current?.showModal()}>{t('Sign in')}</button>}
       <dialog ref={dialog} aria-labelledby="signin-heading" className="m-auto w-[min(92vw,26rem)] rounded-2xl p-6 text-forest backdrop:bg-black/50">
         <form className="grid gap-4" onSubmit={login} autoComplete="off">
-          <h2 id="signin-heading" className="text-xl font-bold">{t('Demo sign in')}</h2>
+          <h2 id="signin-heading" className="text-xl font-bold">{t('Sign in')}</h2>
           <p className="text-sm">{t('Use sample details only. Anyone with this number on this browser can open these trips. No OTP is sent.')}</p>
           <label>{t('Profile name')}<input required name="name" placeholder="Anu" /></label>
           <label>{t('Profile mobile')}<input required name="phone" type="tel" placeholder="9876543210" /></label>
