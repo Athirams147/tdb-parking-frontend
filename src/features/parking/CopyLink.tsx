@@ -18,10 +18,10 @@ export function CopyLink({ url }: { url: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" onClick={copy}
-        className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-forest hover:bg-white">
+        className="flex min-h-11 items-center gap-2 rounded-full border border-[#c8d7cf] bg-white px-4 text-sm font-semibold text-forest hover:bg-emerald-50">
         <Link2 size={18} aria-hidden="true" />{t('Copy link')}
       </button>
-      <span aria-live="polite" className="text-sm">{message && translate(message)}</span>
+      <span aria-live="polite" className="text-sm empty:hidden">{message && translate(message)}</span>
     </div>
   )
 }

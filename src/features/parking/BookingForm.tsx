@@ -1,3 +1,4 @@
+import { UserRound, TicketCheck, MapPin, CalendarDays, CarFront } from 'lucide-react'
 import { useLanguage } from '../../i18n/translations'
 import { useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/mockApi'
@@ -60,8 +61,8 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
 
   return (
     <form noValidate onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-      <div className="panel grid gap-4">
-        <h2 className="text-xl font-semibold">{t('Pilgrim details')}</h2>
+      <div className="panel grid gap-4 sm:grid-cols-2">
+        <h2 className="section-title sm:col-span-2"><UserRound aria-hidden="true" />{t('Pilgrim details')}</h2>
         <div>
           <label>{t('Full name')}
             <input required autoComplete="name" value={name} {...accessibility('name')}
@@ -95,11 +96,11 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
           </div>
         ))}
       </div>
-      <aside className="panel space-y-3">
-        <h2 className="text-xl font-semibold">{t('Booking summary')}</h2>
-        <p className="font-semibold text-forest">{ground}</p>
-        <p>{formatDate(slot.date)} · {formatTime(slot.start)} {t('IST')}</p>
-        <p>{t('Spaces requested')}: {vehicles.length}</p>
+      <aside className="panel summary space-y-4">
+        <h2 className="section-title"><TicketCheck aria-hidden="true" />{t('Booking summary')}</h2>
+        <p className="font-semibold text-forest"><MapPin aria-hidden="true" />{ground}</p>
+        <p><CalendarDays aria-hidden="true" />{formatDate(slot.date)} · {formatTime(slot.start)} {t('IST')}</p>
+        <p><CarFront aria-hidden="true" />{t('Spaces requested')}: {vehicles.length}</p>
         {submitted && Object.keys(errors).length > 0 && <p role="alert">{t('Check the highlighted fields.')}</p>}
         {failure && <p role="alert">{retry ? translate(failure.message) :
           t('Details changed. Submitting will start a new booking. Restore the previous details to retry.')}</p>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { SquareParking } from 'lucide-react'
+import { SquareParking, Languages, Tickets, MapPin } from 'lucide-react'
 import { api } from './api/mockApi'
 import type { Ground, ParkingWindow } from './api/types'
 import { GroundSelector } from './features/parking/GroundSelector'
@@ -102,26 +102,34 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
 
   return (
     <>
-      <header className="border-b-4 border-gold bg-forest text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-5 text-lg font-semibold">
-          <SquareParking aria-hidden="true" className="size-8 shrink-0" />
+      <header className="border-b border-[#dce3dc] bg-white text-forest">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 text-sm sm:px-6 sm:text-lg font-semibold">
+          <SquareParking aria-hidden="true" className="size-10 shrink-0 rounded-xl bg-forest p-2 text-white" />
           <span className="flex-1">{t('Travancore Devaswom Board')}</span>
           <button type="button" onClick={toggle} lang={malayalam ? 'en' : 'ml'}
-            className="min-h-11 rounded-lg border border-white px-3 text-base">
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#bbcfc6] px-3 text-sm hover:bg-emerald-50">
+            <Languages size={17} aria-hidden="true" />
             {malayalam ? 'English' : 'മലയാളം'}
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl space-y-6 px-5 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-3xl font-bold text-forest">{t('Pilgrim Parking')}</h1>
-          {!showBookings && url && <CopyLink key={url} url={url} />}
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
+        <div className="parking-banner">
+          <h1>{t('Pilgrim Parking')}</h1>
+          <p>{t('Plan your parking before your pilgrimage.')}</p>
         </div>
-        <div role="group" aria-label={t('Parking services')} className="flex flex-wrap gap-2">
-          <button className="service" aria-pressed={!showBookings} disabled={cancellations > 0}
-            onClick={() => setShowBookings(false)}>{t('Find parking')}</button>
-          <button className="service" aria-pressed={showBookings} disabled={pending}
-            onClick={() => setShowBookings(true)}>{t('My Bookings')}</button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label={t('Parking services')} className="services">
+            <button className="service" aria-pressed={!showBookings} disabled={cancellations > 0}
+              onClick={() => setShowBookings(false)}>
+              <MapPin aria-hidden="true" size={18} />{t('Find parking')}
+            </button>
+            <button className="service" aria-pressed={showBookings} disabled={pending}
+              onClick={() => setShowBookings(true)}>
+              <Tickets aria-hidden="true" size={18} />{t('My Bookings')}
+            </button>
+          </div>
+          {!showBookings && url && <CopyLink key={url} url={url} />}
         </div>
         {showBookings ? <MyBookings busy={cancellations > 0}
           changePending={delta => setCancellations(count => count + delta)} />

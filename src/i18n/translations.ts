@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import { dateFormats } from '../utils/dateTime'
 
 const ml = {
+  'Plan your parking before your pilgrimage.': 'തീർഥയാത്രയ്ക്ക് മുമ്പേ പാർക്കിങ് ബുക്ക് ചെയ്യാം.',
   'Travancore Devaswom Board': 'തിരുവിതാംകൂർ ദേവസ്വം ബോർഡ്',
   'Pilgrim Parking': 'തീർഥാടക വാഹന പാർക്കിങ്',
   'Parking services': 'പാർക്കിങ് സേവനങ്ങൾ',

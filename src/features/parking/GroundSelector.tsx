@@ -1,3 +1,4 @@
+import { CalendarDays, MapPin, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../../i18n/translations'
 import type { Ground } from '../../api/types'
 
@@ -13,16 +14,24 @@ interface Props {
 export function GroundSelector({ grounds, dates, groundId, date, onGround, onDate }: Props) {
   const { t, translate, formatDate } = useLanguage()
   return (
-    <div className="panel grid gap-4 sm:grid-cols-2">
+    <div className="panel filters grid gap-4 sm:grid-cols-2">
       <label>{t('Parking ground')}
-        <select value={groundId} onChange={event => onGround(event.target.value)}>
+        <span className="picker">
+          <MapPin aria-hidden="true" />
+          <select value={groundId} onChange={event => onGround(event.target.value)}>
           {grounds.map(g => <option key={g.id} value={g.id}>{translate(g.name)}</option>)}
         </select>
+          <ChevronDown aria-hidden="true" />
+        </span>
       </label>
       <label>{t('Parking date')}
-        <select value={date} onChange={event => onDate(event.target.value)}>
+        <span className="picker">
+          <CalendarDays aria-hidden="true" />
+          <select value={date} onChange={event => onDate(event.target.value)}>
           {dates.map(d => <option key={d} value={d}>{formatDate(d)}</option>)}
         </select>
+          <ChevronDown aria-hidden="true" />
+        </span>
       </label>
     </div>
   )

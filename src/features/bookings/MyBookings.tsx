@@ -54,10 +54,10 @@ function BookingCard({ booking, changePending }: {
   }
 
   return (
-    <article className="panel space-y-3" aria-labelledby={booking.id}>
+    <article className="panel booking-card space-y-3" aria-labelledby={booking.id}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 ref={heading} tabIndex={-1} id={booking.id} className="text-lg font-semibold">{translate(booking.groundName)} · {booking.id}</h3>
-        <p role="status" className="font-semibold text-forest">
+        <p role="status" className="rounded-full bg-[#e4f2ea] px-3 py-1 text-sm font-semibold text-forest">
           {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
         </p>
       </div>
