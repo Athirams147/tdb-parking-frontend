@@ -9,10 +9,16 @@ export function useList<T>(load: () => Promise<T[]>) {
 
   useEffect(() => {
     let active = true
-    load().then(
-      data => { if (active) setItems(data) },
-      () => { if (active) setError('Unable to load parking information.') },
-    )
+    // Skip effects already cleaned up by Strict Mode before starting the request.
+    queueMicrotask(async () => {
+      if (!active) return
+      try {
+        const data = await load()
+        if (active) setItems(data)
+      } catch {
+        if (active) setError('Unable to load parking information.')
+      }
+    })
     return () => { active = false }
   }, [load, attempt])
 
