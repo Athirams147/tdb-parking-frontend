@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/mockApi'
 import type { ParkingWindow } from '../../api/types'
 import { formatDate, formatTime } from '../../utils/dateTime'
@@ -17,21 +17,31 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
   const [phone, setPhone] = useState('')
   const [vehicles, setVehicles] = useState([''])
   const [submitted, setSubmitted] = useState(false)
-  const [failure, setFailure] = useState('')
+  const [failure, setFailure] = useState<{ payload: string; message: string }>()
+  const locked = useRef(false)
+  const intent = useRef<{ payload: string; key: string } | null>(null)
   const { data, errors } = validate({ name, phone, vehicles, windowId: slot.id })
+  const payload = JSON.stringify(data)
+  const retry = failure?.payload === payload
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (locked.current) return
     setSubmitted(true)
-    setFailure('')
     if (Object.keys(errors).length || vehicles.length > slot.remaining) return
+    setFailure(undefined)
+    locked.current = true
     setPending(true)
     try {
-      const result = await api.createBooking(data)
+      if (intent.current?.payload !== payload) {
+        intent.current = { payload, key: crypto.randomUUID() }
+      }
+      const result = await api.createBooking({ ...data, idempotencyKey: intent.current.key })
       onSuccess(result.slot, result.booking.id)
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : 'Booking failed. Please try again.')
+      setFailure({ payload, message: error instanceof Error ? error.message : 'Booking failed. Please try again.' })
     } finally {
+      locked.current = false
       setPending(false)
     }
   }
@@ -90,9 +100,11 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
         <p>{formatDate(slot.date)} · {formatTime(slot.start)} IST</p>
         <p>Spaces requested: {vehicles.length}</p>
         {submitted && Object.keys(errors).length > 0 && <p role="alert">Check the highlighted fields.</p>}
-        {failure && <p role="alert">{failure}</p>}
+        {failure && <p role="alert">{retry ? failure.message :
+          'Details changed. Submitting will start a new booking. Restore the previous details to retry.'}</p>}
+        {pending && <p role="status">Reserving your parking spaces. Please wait.</p>}
         <button className="primary w-full" type="submit" disabled={pending}>
-          {pending ? 'Booking…' : failure ? 'Retry booking' : 'Book parking'}
+          {pending ? 'Booking…' : retry ? 'Retry booking' : 'Book parking'}
         </button>
       </aside>
     </form>
