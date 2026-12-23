@@ -1,7 +1,26 @@
 # TDB Pilgrim Parking
 
 Mobile-first parking application for Travancore Devaswom Board pilgrims.
-Choose a parking ground and date, select a start time and book one space per vehicle.
+## Local interview demo
+
+This branch extends the assessment with an illustrative temple parking directory.
+The locations, timings and capacities are examples. Use fictional data only.
+
+1. Choose **Demo sign in** and enter Anu and 9876543210. This is a browser
+   profile, with no identity verification. Anyone using this number in the same
+   browser can see and cancel the saved bookings.
+2. Choose Vaikom, West Gate, tomorrow at 6 AM IST, and book KL01AB1234.
+3. Refresh. My Bookings lists the visit. Try the same time at Ettumanoor.
+   The three-hour interval is blocked for this profile across all temples.
+4. Choose another time or day. Both visits appear in chronological order.
+   Cancel one and verify its time becomes available again.
+5. Book a future slot today to show an in-app reminder. The open page checks
+   every 30 seconds and on focus, including 30 minutes before the start and
+   15 minutes before the end. No background push or SMS is sent.
+
+The session is stored in sessionStorage. Signing out hides the trips and clears
+the session. Signed-in bookings and receipts remain in localStorage on this
+browser origin. Clear site data to reset them. Use a single tab for the demo.
 
 ## Trying the booking flow
 
@@ -9,8 +28,8 @@ Select tomorrow at 6 AM IST. Choose three spaces and use sample details such as
 Anu, 9876543210 and KL01AB1234, KL01AB1235, KL01AB1236. After confirmation
 the selected window drops from ten spaces to seven. Use fictional data only.
 
-- The three grounds and their capacities are illustrative. The seven dates start
-  on the day the app loads in India. Refreshing resets all in-memory bookings.
+- The seven dates start on the day the app loads in India. Guest bookings
+  remain in memory and reset on refresh.
 - Enter a name containing a letter and a 10-digit Indian mobile number starting
   with 6–9, optionally prefixed by +91. Use standard state registrations with
   four final digits or BH registrations like 24 BH 1234 AA. Spaces, hyphens

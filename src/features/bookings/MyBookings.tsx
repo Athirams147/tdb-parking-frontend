@@ -1,3 +1,4 @@
+import { duration } from '../../api/planner'
 import { useLanguage } from '../../i18n/translations'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../../api/mockApi'
@@ -5,6 +6,7 @@ import type { Booking } from '../../api/types'
 import { normalizePhone, validMobile } from '../../utils/validation'
 
 interface Props {
+  trips?: Booking[]
   busy: boolean
   changePending: (delta: number) => void
 }
@@ -61,7 +63,8 @@ function BookingCard({ booking, changePending }: {
           {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
         </p>
       </div>
-      <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')}</p>
+      <p>{t('Temple')}: {translate(booking.temple)}</p>
+      <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')} – {formatTime(booking.start + duration)}</p>
       <p>{t('Vehicles')}: {booking.vehicles.join(', ')}</p>
       {error && <p role="alert">{t('Cancellation failed for')} {booking.id}. {translate(error)}</p>}
       {!cancelled && !pending && (started
@@ -86,7 +89,7 @@ function BookingCard({ booking, changePending }: {
   )
 }
 
-export function MyBookings({ busy, changePending }: Props) {
+export function MyBookings({ trips, busy, changePending }: Props) {
   const { t, translate } = useLanguage()
   const [phone, setPhone] = useState('')
   const [results, setResults] = useState<Booking[]>()
@@ -125,7 +128,7 @@ export function MyBookings({ busy, changePending }: Props) {
   return (
     <section aria-labelledby="my-bookings" className="space-y-4">
       <h2 id="my-bookings" className="text-xl font-semibold">{t('My Bookings')}</h2>
-      <form onSubmit={search} noValidate className="panel flex flex-col gap-4 sm:flex-row sm:items-end">
+      {!trips && <form onSubmit={search} noValidate className="panel flex flex-col gap-4 sm:flex-row sm:items-end">
         <label className="grow">{t('Mobile number')}
           <input type="tel" required autoComplete="tel" value={phone} disabled={busy}
             aria-invalid={Boolean(error && !validMobile(digits))}
@@ -133,11 +136,12 @@ export function MyBookings({ busy, changePending }: Props) {
             onChange={event => { clearResults(); setPhone(event.target.value) }} />
         </label>
         <button type="submit" className="primary" disabled={busy || loading}>{t('Search bookings')}</button>
-      </form>
+      </form>}
+      {trips?.length === 0 && <p role="status">{t('No saved trips yet.')}</p>}
       {loading && <p role="status">{t('Looking up bookings…')}</p>}
       {error && <p id="lookup-error" role="alert">{translate(error)}</p>}
       {results?.length === 0 && <p role="status">{t('No bookings found for this number.')}</p>}
-      {results?.map(booking => (
+      {(trips ?? results)?.map(booking => (
         <BookingCard key={booking.id} booking={booking} changePending={changePending} />
       ))}
     </section>

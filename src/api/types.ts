@@ -1,4 +1,5 @@
 export interface Ground {
+  temple: string
   id: string
   name: string
 }
@@ -21,6 +22,7 @@ export interface BookingRequest {
 
 export interface Booking extends BookingRequest {
   id: string
+  temple: string
   groundName: string
   date: string
   start: number

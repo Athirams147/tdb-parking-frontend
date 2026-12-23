@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { currentSession } from './api/planner'
+import { SessionPanel, TripAlerts } from './features/bookings/SessionPanel'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { SquareParking, Languages, Tickets, MapPin } from 'lucide-react'
 import { api } from './api/mockApi'
-import type { Ground, ParkingWindow } from './api/types'
+import type { Booking, Ground, ParkingWindow } from './api/types'
 import { GroundSelector } from './features/parking/GroundSelector'
 import { WindowList } from './features/parking/WindowList'
 import { BookingForm } from './features/parking/BookingForm'
@@ -18,7 +20,8 @@ function RequestState({ error, retry, label }: { error: string; retry: () => voi
   ) : <p role="status">{label}</p>
 }
 
-function ParkingDay({ ground, date, pending, setPending }: {
+function ParkingDay({ trips, ground, date, pending, setPending }: {
+  trips: Booking[]
   ground: Ground
   date: string
   pending: boolean
@@ -51,7 +54,7 @@ function ParkingDay({ ground, date, pending, setPending }: {
   const slot = items.find(item => item.id === selected)
   return (
     <>
-      <WindowList slots={items} selected={selected} now={now}
+      <WindowList trips={trips} slots={items} selected={selected} now={now}
         onSelect={id => { setSelected(id); setSuccess(undefined) }} />
       <div aria-live="polite" aria-atomic="true" role={success ? 'status' : undefined}>
         {success && <div className="panel text-forest">
@@ -63,7 +66,7 @@ function ParkingDay({ ground, date, pending, setPending }: {
       </div>
       {slot && (slot.start <= now && !pending
         ? <p role="alert">{t('This window has started. Choose another start time.')}</p>
-        : <BookingForm key={slot.id} slot={slot} ground={translate(ground.name)} pending={pending}
+        : <BookingForm key={slot.id} slot={slot} ground={translate(ground.temple) + ' · ' + translate(ground.name)} pending={pending}
             setPending={setPending} onSuccess={booked} />)}
       {!slot && !items.some(item => item.start > now && item.remaining > 0) &&
         <p>{t('No spaces available. Choose another date or ground.')}</p>}
@@ -97,6 +100,9 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
   const { items, error, retry } = useList(api.getGrounds)
   const { dates, date, ground, url, select } = useFilters(items)
   const [pending, setPending] = useState(false)
+  const [session, setSession] = useState(currentSession)
+  useSyncExternalStore(api.subscribe, api.revision)
+  const trips = session ? api.itinerary() : []
   const [showBookings, setShowBookings] = useState(false)
   const [cancellations, setCancellations] = useState(0)
 
@@ -118,6 +124,9 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
           <h1>{t('Pilgrim Parking')}</h1>
           <p>{t('Plan your parking before your pilgrimage.')}</p>
         </div>
+        <SessionPanel key={session?.phone} session={session} busy={pending || cancellations > 0}
+          onChange={setSession} />
+        {session && <TripAlerts trips={trips} />}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div role="group" aria-label={t('Parking services')} className="services">
             <button className="service" aria-pressed={!showBookings} disabled={cancellations > 0}
@@ -131,14 +140,14 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
           </div>
           {!showBookings && url && <CopyLink key={url} url={url} />}
         </div>
-        {showBookings ? <MyBookings busy={cancellations > 0}
+        {showBookings ? <MyBookings key={session?.phone} trips={session ? trips : undefined} busy={cancellations > 0}
           changePending={delta => setCancellations(count => count + delta)} />
           : !items ? <RequestState error={error} retry={retry} label={t('Loading parking grounds…')} />
           : !ground ? <p role="status">{t('No parking grounds available.')}</p>
           : <fieldset disabled={pending} className="space-y-6">
               <GroundSelector grounds={items} groundId={ground.id} dates={dates} date={date}
                 onGround={id => select(id, date)} onDate={day => select(ground.id, day)} />
-              <ParkingDay key={url} ground={ground} date={date}
+              <ParkingDay trips={trips} key={url + ':' + session?.phone} ground={ground} date={date}
                 pending={pending} setPending={setPending} />
             </fieldset>}
       </main>

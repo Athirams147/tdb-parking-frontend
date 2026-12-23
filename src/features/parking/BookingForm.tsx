@@ -1,3 +1,4 @@
+import { currentSession, duration } from '../../api/planner'
 import { UserRound, TicketCheck, MapPin, CalendarDays, CarFront } from 'lucide-react'
 import { useLanguage } from '../../i18n/translations'
 import { useRef, useState, type FormEvent } from 'react'
@@ -15,8 +16,9 @@ interface Props {
 
 export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Props) {
   const { t, translate, formatTime, formatDate } = useLanguage()
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
+  const [session] = useState(currentSession)
+  const [name, setName] = useState(session?.name ?? '')
+  const [phone, setPhone] = useState(session?.phone ?? '')
   const [vehicles, setVehicles] = useState([''])
   const [submitted, setSubmitted] = useState(false)
   const [failure, setFailure] = useState<{ payload: string; message: string }>()
@@ -72,7 +74,7 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
         </div>
         <div>
           <label>{t('Mobile number')}
-            <input required type="tel" autoComplete="tel" placeholder="9876543210" value={phone}
+            <input required readOnly={Boolean(session)} type="tel" autoComplete="tel" placeholder="9876543210" value={phone}
               {...accessibility('phone')} onChange={event => setPhone(event.target.value)} />
           </label>
           {feedback('phone')}
@@ -99,7 +101,7 @@ export function BookingForm({ slot, ground, onSuccess, pending, setPending }: Pr
       <aside className="panel summary space-y-4">
         <h2 className="section-title"><TicketCheck aria-hidden="true" />{t('Booking summary')}</h2>
         <p className="font-semibold text-forest"><MapPin aria-hidden="true" />{ground}</p>
-        <p><CalendarDays aria-hidden="true" />{formatDate(slot.date)} · {formatTime(slot.start)} {t('IST')}</p>
+        <p><CalendarDays aria-hidden="true" />{formatDate(slot.date)} · {formatTime(slot.start)} – {formatTime(slot.start + duration)} {t('IST')}</p>
         <p><CarFront aria-hidden="true" />{t('Spaces requested')}: {vehicles.length}</p>
         {submitted && Object.keys(errors).length > 0 && <p role="alert">{t('Check the highlighted fields.')}</p>}
         {failure && <p role="alert">{retry ? translate(failure.message) :
