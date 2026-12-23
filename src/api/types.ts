@@ -21,5 +21,8 @@ export interface BookingRequest {
 
 export interface Booking extends BookingRequest {
   id: string
+  groundName: string
+  date: string
+  start: number
   status: 'confirmed' | 'cancelled'
 }

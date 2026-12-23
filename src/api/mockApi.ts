@@ -51,7 +51,12 @@ export function createMockApi({
       const slot = upcoming(data.windowId)
       if (!slot.remaining) throw new Error('This window is full.')
       if (data.vehicles.length > slot.remaining) throw new Error('Not enough spaces remaining.')
-      const booking: Booking = { ...data, id: 'TDB-' + (bookings.length + 1), status: 'confirmed' }
+      const ground = grounds.find(item => item.id === slot.groundId)
+      if (!ground) throw new Error('Unknown parking ground.')
+      const booking: Booking = {
+        ...data, id: 'TDB-' + (bookings.length + 1), status: 'confirmed',
+        groundName: ground.name, date: slot.date, start: slot.start,
+      }
       slot.remaining -= data.vehicles.length
       bookings.push(booking)
       receipts.set(idempotencyKey, structuredClone({ payload, booking, slot }))

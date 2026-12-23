@@ -95,3 +95,24 @@ test('rejects a different payload using an existing key', async () => {
   await expect(api.createBooking({ ...request, name: 'Maya' })).rejects.toThrow('different details')
   expect(await api.getBookings(request.phone)).toEqual([booking])
 })
+
+test('only one concurrent cancellation can restore the spaces', async () => {
+  const api = createMockApi(options)
+  const { booking } = await api.createBooking(request)
+  const results = await Promise.allSettled([api.cancelBooking(booking.id), api.cancelBooking(booking.id)])
+  expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+  const windows = await api.getWindows('nilakkal', date)
+  expect(windows.find(item => item.id === request.windowId)?.remaining).toBe(10)
+})
+
+test('the API refuses cancellation when the slot starts during the request', async () => {
+  const start = Date.parse('2026-12-23T06:00:00+05:30')
+  let clock = start - 400
+  const api = createMockApi({ ...options, now: () => clock, random: () => 0,
+    wait: async ms => { clock += ms } })
+  const { booking } = await api.createBooking(request)
+  await expect(api.cancelBooking(booking.id)).rejects.toThrow('already started')
+  expect((await api.getBookings(request.phone))[0].status).toBe('confirmed')
+  const windows = await api.getWindows('nilakkal', date)
+  expect(windows.find(item => item.id === request.windowId)?.remaining).toBe(7)
+})
