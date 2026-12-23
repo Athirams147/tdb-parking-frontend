@@ -69,7 +69,7 @@ export function BookingForm({ kind, spaces, slot, ground, onSuccess, pending, se
   return (
     <form noValidate onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
       <div className="panel grid gap-4 sm:grid-cols-2">
-        <h2 className="section-title sm:col-span-2"><UserRound aria-hidden="true" />{t('Pilgrim details')}</h2>
+        <h2 id="parking-details" tabIndex={-1} className="section-title sm:col-span-2"><UserRound aria-hidden="true" />{t('Pilgrim details')}</h2>
         <div>
           <label>{t('Full name')}
             <input required autoComplete="name" value={name} {...accessibility('name')}
@@ -105,7 +105,7 @@ export function BookingForm({ kind, spaces, slot, ground, onSuccess, pending, se
       </div>
       <aside className="panel summary space-y-4">
         <h2 className="section-title"><TicketCheck aria-hidden="true" />{t('Booking summary')}</h2>
-        <p className="font-semibold text-forest"><MapPin aria-hidden="true" />{ground}</p>
+        <p className="place"><MapPin aria-hidden="true" />{ground}</p>
         <p><CalendarDays aria-hidden="true" />{formatDate(slot.date)} · {formatTime(slot.start)} – {formatTime(slot.start + duration)} {t('IST')}</p>
         <p>{t(kind)} · {manual ? t(floorLabel(spaces[0])) + ' · ' + spaces.join(', ') : t('Automatic allocation')}</p>
         <p><CarFront aria-hidden="true" />{t('Spaces requested')}: {vehicles.length}</p>

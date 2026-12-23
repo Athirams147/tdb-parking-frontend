@@ -64,8 +64,8 @@ export function SpacePicker({ kind, ground, slot, selected, choose, signedIn, lo
     <section className="panel space-y-4" aria-labelledby="choose-space">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="choose-space" className="text-xl font-semibold">{t('Choose a parking space')}</h2>
-          <p className="mt-1 text-sm"><MapPin aria-hidden="true" className="mr-1 inline" size={16} />
+          <h2 tabIndex={-1} id="choose-space" className="text-xl font-semibold">{t('Choose a parking space')}</h2>
+          <p className="place mt-1 text-sm"><MapPin aria-hidden="true" className="mr-1 inline" size={16} />
             {ground} · {formatTime(slot.start)} {t('IST')} · {t(kind)}
           </p>
         </div>

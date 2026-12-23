@@ -1,3 +1,5 @@
+import { MapPin } from 'lucide-react'
+import { VehicleArt } from '../parking/VehicleArt'
 import { floorLabel } from '../../api/spaces'
 import { duration } from '../../api/planner'
 import { useLanguage } from '../../i18n/translations'
@@ -57,17 +59,27 @@ function BookingCard({ booking, changePending }: {
   }
 
   return (
-    <article className="panel booking-card space-y-3" aria-labelledby={booking.id}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 ref={heading} tabIndex={-1} id={booking.id} className="text-lg font-semibold">{translate(booking.groundName)} · {booking.id}</h3>
-        <p role="status" className="rounded-full bg-[#e4f2ea] px-3 py-1 text-sm font-semibold text-forest">
-          {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
+    <article className="panel booking-card" aria-labelledby={booking.id}>
+      <div className="trip-art" aria-hidden="true">
+        <VehicleArt kind={booking.kind ?? 'Car'} />
+      </div>
+      <div className="trip-details">
+        <h3 ref={heading} tabIndex={-1} id={booking.id}>
+          <span className="place"><MapPin size={16} aria-hidden="true" />
+            {translate(booking.temple)}{booking.temple !== booking.groundName && ' · ' + translate(booking.groundName)}
+          </span>
+          <small>{booking.id}</small>
+        </h3>
+        <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')} – {formatTime(booking.start + duration)}</p>
+        <p className="text-stone-600">
+          {t(booking.kind ?? 'Car')} · {booking.vehicles.join(', ')}
+          {booking.spaces?.map(id => <strong key={id}> · {t(floorLabel(id))} {id}</strong>)}
         </p>
       </div>
-      <p>{t('Temple')}: {translate(booking.temple)}</p>
-      <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')} – {formatTime(booking.start + duration)}</p>
-      {booking.kind && <p>{t(booking.kind)} · {booking.spaces?.map(id => t(floorLabel(id)) + ' ' + id).join(', ')}</p>}
-      <p>{t('Vehicles')}: {booking.vehicles.join(', ')}</p>
+      <div className="trip-actions">
+        <p role="status" className={cancelled || pending ? 'inactive' : 'active'}>
+          {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
+        </p>
       {error && <p role="alert">{t('Cancellation failed for')} {booking.id}. {translate(error)}</p>}
       {!cancelled && !pending && (started
         ? <p>{t('This parking window has started and can no longer be cancelled.')}</p>
@@ -87,6 +99,7 @@ function BookingCard({ booking, changePending }: {
             </div>
           </div>
         ))}
+      </div>
     </article>
   )
 }
@@ -128,9 +141,9 @@ export function MyBookings({ trips, busy, changePending }: Props) {
   }
 
   return (
-    <section aria-labelledby="my-bookings" className="space-y-4">
+    <section aria-labelledby="my-bookings" className="space-y-3">
       <h2 id="my-bookings" className="text-xl font-semibold">{t('My Bookings')}</h2>
-      {!trips && <form onSubmit={search} noValidate className="panel flex flex-col gap-4 sm:flex-row sm:items-end">
+      {!trips && <form onSubmit={search} noValidate className="panel lookup flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="grow">{t('Mobile number')}
           <input type="tel" required autoComplete="tel" value={phone} disabled={busy}
             aria-invalid={Boolean(error && !validMobile(digits))}

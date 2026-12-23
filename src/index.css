@@ -126,7 +126,42 @@
   .summary { border-top: 4px solid var(--color-gold); }
   .summary p { @apply flex items-center gap-2; }
   .summary svg { @apply size-5 shrink-0 text-forest; }
-  .booking-card { border-left: 4px solid var(--color-forest); }
+  #parking-times, #parking-details, #choose-space { scroll-margin-top: 1.5rem; }
+  .place {
+    @apply inline-flex max-w-full items-center gap-1 rounded-lg bg-[#fff1c9] px-2 py-1 font-semibold text-forest;
+  }
+  .place svg { flex-shrink: 0; }
+  .panel.lookup { padding: .85rem 1rem; }
+  .panel.booking-card {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    gap: .75rem;
+    align-items: center;
+    padding: .8rem 1rem;
+    font-size: .9rem;
+  }
+  .trip-art { @apply rounded-xl bg-[#f1f5ef] p-2; }
+  .trip-details h3 { @apply flex flex-wrap items-center gap-x-2 text-base; }
+  .trip-details small { @apply font-medium text-stone-600; }
+  .trip-details p { margin-top: .2rem; }
+  .trip-actions {
+    @apply flex max-w-72 flex-col items-end text-sm;
+  }
+  .trip-actions [role="status"] { @apply rounded-full px-3 py-1 font-semibold; }
+  .trip-actions .active { @apply bg-[#e4f2ea] text-forest; }
+  .trip-actions .inactive { @apply bg-stone-100 text-stone-700; }
+  @media (max-width: 740px) {
+    .panel.booking-card {
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      padding: .75rem;
+      gap: .35rem .6rem;
+    }
+    .trip-art { padding: .2rem; }
+    .trip-details { display: contents; }
+    .trip-details h3 { font-size: .92rem; }
+    .trip-details p, .trip-actions { grid-column: 1 / -1; margin: 0; }
+    .trip-actions { @apply max-w-full flex-row flex-wrap items-center justify-between gap-1; }
+  }
 
   @media (max-width: 800px) {
     .parking-banner { padding: 1.5rem; background-size: auto 8rem; }

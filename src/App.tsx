@@ -17,6 +17,16 @@ import { useFilters } from './hooks/useFilters'
 import { CopyLink } from './features/parking/CopyLink'
 import { MyBookings } from './features/bookings/MyBookings'
 
+function reveal(id: string) {
+  requestAnimationFrame(() => {
+    const section = document.getElementById(id)
+    if (!section) return
+    section.focus({ preventScroll: true })
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    section.scrollIntoView?.({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
+  })
+}
+
 function RequestState({ error, retry, label }: { error: string; retry: () => void; label: string }) {
   const { t } = useLanguage()
   return error ? (
@@ -36,6 +46,9 @@ function ParkingDay({ kind, signedIn, login, trips, ground, date, pending, setPe
 }) {
   const { items, setItems, error, retry } = useWindows(ground.id, date, kind)
   const [spaces, setSpaces] = useState<string[]>([])
+  useEffect(() => {
+    if (signedIn && spaces.length) reveal('parking-details')
+  }, [signedIn, spaces])
   const [selected, setSelected] = useState('')
   const { t, translate, formatTime } = useLanguage()
   const [success, setSuccess] = useState<{ slot: ParkingWindow; reference: string; bays: string[] }>()
@@ -64,14 +77,14 @@ function ParkingDay({ kind, signedIn, login, trips, ground, date, pending, setPe
   return (
     <>
       <WindowList trips={trips} slots={items} selected={selected} now={now}
-        onSelect={id => { setSpaces([]); setSelected(id); setSuccess(undefined) }} />
+        onSelect={id => { setSpaces([]); setSelected(id); setSuccess(undefined); reveal('choose-space') }} />
       <div aria-live="polite" aria-atomic="true" role={success ? 'status' : undefined}>
         {success && <div className="panel text-forest">
           <h2 ref={confirmation} tabIndex={-1} className="text-xl font-semibold">
             {t('Booking confirmed')} · {t('Reference')} {success.reference}
           </h2>
           <p>{t(kind)} · {success.bays.map(id => t(floorLabel(id)) + ' ' + id).join(', ')}</p>
-          <p>{translate(ground.name)} · {formatTime(success.slot.start)} {t('IST')} · {success.slot.remaining} {t('spaces remaining.')}</p>
+          <p className="place">{translate(ground.name)} · {formatTime(success.slot.start)} {t('IST')} · {success.slot.remaining} {t('spaces remaining.')}</p>
         </div>}
       </div>
       {slot && (slot.start <= now && !pending
@@ -170,10 +183,12 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
           : <fieldset disabled={pending} className="space-y-6">
               <GroundSelector grounds={items} groundId={ground.id} dates={dates} date={date}
                 onGround={id => select(id, date)} onDate={day => select(ground.id, day)} />
-              <VehiclePicker kind={kind} select={setKind} />
-              <ParkingDay kind={kind} signedIn={Boolean(session)} login={() => dialog.current?.showModal()}
+              <VehiclePicker kind={kind} select={vehicle => { setKind(vehicle); reveal('parking-times') }} />
+              <div id="parking-times" tabIndex={-1} className="space-y-5">
+                <ParkingDay kind={kind} signedIn={Boolean(session)} login={() => dialog.current?.showModal()}
                 trips={trips} key={url + ':' + kind + logout} ground={ground} date={date}
-                pending={pending} setPending={setPending} />
+                  pending={pending} setPending={setPending} />
+              </div>
             </fieldset>}
       </main>
     </>
