@@ -181,3 +181,80 @@ test('Back and Forward restore filters and discard the old window selection', as
   expect(date).toHaveValue('2026-12-24')
   expect(api.getWindows).toHaveBeenCalledTimes(7)
 })
+
+async function fillBooking() {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /6:00 am.*10 remaining/i }))
+  await user.type(screen.getByLabelText('Full name'), 'Anu')
+  await user.type(screen.getByLabelText('Mobile number'), '+91 9876543210')
+  await user.selectOptions(screen.getByLabelText('Number of spaces'), '2')
+  await user.type(screen.getByLabelText('Vehicle registration 1'), 'kl-01 ab 1234')
+  await user.type(screen.getByLabelText('Vehicle registration 2'), 'KL01AB1235')
+  return { user, button: screen.getByRole('button', { name: 'Book parking' }) }
+}
+
+test('double-clicking while the API is pending creates exactly one booking', async () => {
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  const store = createMockApi({ failureRate: 0, wait: () => gate })
+  vi.mocked(api.createBooking).mockImplementation(store.createBooking)
+  const { user, button } = await fillBooking()
+  await user.dblClick(button)
+  expect(button).toBeDisabled()
+  expect(screen.getByRole('status')).toHaveTextContent('Reserving')
+  expect(api.createBooking).toHaveBeenCalledTimes(1)
+  release()
+  expect(await screen.findByText(/Booking confirmed/)).toBeVisible()
+  expect(await store.getBookings('9876543210')).toHaveLength(1)
+})
+
+test('blocks repeated submit events before React renders the pending state', async () => {
+  const { button } = await fillBooking()
+  const form = button.closest('form')
+  if (!form) throw new Error('Booking form missing')
+  await act(async () => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  })
+  expect(api.createBooking).toHaveBeenCalledTimes(1)
+  expect(screen.getByText(/Booking confirmed/)).toBeVisible()
+})
+
+test('preserves all inputs and recovers a lost response using the same key', async () => {
+  const store = createMockApi({
+    failureRate: 0, wait: async () => {}, loseBookingResponse: () => true,
+  })
+  const submit = vi.mocked(api.createBooking).mockImplementation(store.createBooking)
+  const { user, button } = await fillBooking()
+  await user.click(button)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Confirmation was lost')
+  expect(screen.getByLabelText('Full name')).toHaveValue('Anu')
+  expect(screen.getByLabelText('Mobile number')).toHaveValue('+91 9876543210')
+  expect(screen.getByLabelText('Number of spaces')).toHaveValue('2')
+  expect(screen.getByLabelText('Vehicle registration 1')).toHaveValue('kl-01 ab 1234')
+  expect(screen.getByLabelText('Vehicle registration 2')).toHaveValue('KL01AB1235')
+  await user.click(screen.getByRole('button', { name: 'Retry booking' }))
+  expect(await screen.findByText(/Booking confirmed/)).toHaveTextContent('TDB-1')
+  expect(submit.mock.calls[0][0].idempotencyKey).toBeTruthy()
+  expect(submit.mock.calls[1][0].idempotencyKey).toBe(submit.mock.calls[0][0].idempotencyKey)
+  expect(await store.getBookings('9876543210')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: /6:00 am.*8 remaining/i })).toBeVisible()
+})
+
+test('formatting changes keep the key but changing the pilgrim starts a new intent', async () => {
+  const submit = vi.mocked(api.createBooking)
+    .mockRejectedValueOnce(new Error('Offline')).mockRejectedValueOnce(new Error('Offline'))
+  const { user, button } = await fillBooking()
+  await user.click(button)
+  await user.type(screen.getByLabelText('Full name'), ' ')
+  await user.click(button)
+  await user.type(screen.getByLabelText('Full name'), 'Jose')
+  expect(button).toHaveAccessibleName('Book parking')
+  expect(screen.getByRole('alert')).toHaveTextContent('start a new booking')
+  await user.click(button)
+  expect(await screen.findByText(/Booking confirmed/)).toBeVisible()
+  const keys = submit.mock.calls.map(([data]) => data.idempotencyKey)
+  expect(keys[1]).toBe(keys[0])
+  expect(keys[2]).not.toBe(keys[0])
+})

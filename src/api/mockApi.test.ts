@@ -5,6 +5,7 @@ const now = () => Date.parse('2026-12-22T20:00Z') // Dec 23, 01:30 IST
 const options = { now, failureRate: 0, wait: async () => {} }
 const date = '2026-12-23'
 const request = {
+  idempotencyKey: 'intent-a',
   windowId: 'nilakkal-2026-12-23-06',
   name: ' Anu ',
   phone: '+91 9876543210',
@@ -26,7 +27,10 @@ test.each([
 test('only one of two competing reservations gets the final three spaces', async () => {
   const api = createMockApi(options)
   const last = { ...request, windowId: 'nilakkal-' + date + '-15' }
-  const results = await Promise.allSettled([api.createBooking(last), api.createBooking(last)])
+  const results = await Promise.allSettled([
+    api.createBooking(last),
+    api.createBooking({ ...last, idempotencyKey: 'intent-b' }),
+  ])
   expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
   const slots = await api.getWindows('nilakkal', date)
   expect(slots.find(slot => slot.id === last.windowId)?.remaining).toBe(0)
@@ -60,4 +64,34 @@ test('rejects a window that starts during network latency', async () => {
   })
   await expect(api.createBooking(request)).rejects.toThrow('already started')
   expect(await api.getBookings(request.phone)).toHaveLength(0)
+})
+
+test('replays the original receipt even when the lost response filled the window', async () => {
+  const api = createMockApi({ ...options, loseBookingResponse: () => true })
+  const last = { ...request, windowId: 'nilakkal-' + date + '-15' }
+  await expect(api.createBooking(last)).rejects.toThrow('Confirmation was lost')
+  const saved = await api.getBookings(request.phone)
+  expect(saved).toHaveLength(1)
+  const result = await api.createBooking(last)
+  expect(result.booking).toEqual(saved[0])
+  expect(result.slot.remaining).toBe(0)
+  expect(await api.getBookings(request.phone)).toEqual(saved)
+  const slots = await api.getWindows('nilakkal', date)
+  expect(slots.find(s => s.id === last.windowId)?.remaining).toBe(0)
+})
+
+test('concurrent copies of the same intent create one record and deduct once', async () => {
+  const api = createMockApi(options)
+  const [first, second] = await Promise.all([api.createBooking(request), api.createBooking(request)])
+  expect(second).toEqual(first)
+  expect(await api.getBookings(request.phone)).toEqual([first.booking])
+  const slots = await api.getWindows('nilakkal', date)
+  expect(slots.find(s => s.id === request.windowId)?.remaining).toBe(7)
+})
+
+test('rejects a different payload using an existing key', async () => {
+  const api = createMockApi(options)
+  const { booking } = await api.createBooking(request)
+  await expect(api.createBooking({ ...request, name: 'Maya' })).rejects.toThrow('different details')
+  expect(await api.getBookings(request.phone)).toEqual([booking])
 })
