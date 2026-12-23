@@ -150,6 +150,23 @@
     @apply flex max-w-72 flex-col items-end text-sm;
   }
   .trip-actions [role="status"] { @apply rounded-full px-3 py-1 font-semibold; }
+  .share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .trip-toolbar {
+    @apply col-span-full flex flex-wrap items-center gap-3 border-t border-stone-200 pt-3 text-sm;
+  }
+  .trip-toolbar .trip-cancel { margin-inline-start: auto; }
+  .trip-toolbar .share-actions > :is(button, a) { border-radius: .5rem; }
+  .trip-toolbar .share-actions a { background-color: #e3f4eb; color: #095636; }
+  .trip-toolbar .share-actions a:hover { background-color: #cbebdb; }
+  .trip-toolbar [role="alert"] { width: 100%; }
+  @media (max-width: 560px) {
+    .trip-toolbar .trip-cancel { width: 100%; }
+    .trip-toolbar { margin-top: .4rem; gap: .65rem; }
+    .trip-toolbar > *, .trip-toolbar > div > button { width: 100%; }
+    .trip-toolbar .share-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+    .trip-toolbar .share-actions :is(span, input) { grid-column: 1 / -1; }
+    .trip-toolbar :is(button, a) { justify-content: center; padding-inline: .4rem; }
+  }
   .trip-actions .active { @apply bg-[#e4f2ea] text-forest; }
   .trip-actions .inactive { @apply bg-stone-100 text-stone-700; }
   @media (max-width: 740px) {

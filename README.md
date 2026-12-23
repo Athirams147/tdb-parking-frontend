@@ -2,6 +2,8 @@
 
 Mobile-first parking application for Travancore Devaswom Board pilgrims.
 
+[View the changelog for all six pull requests](CHANGELOG.md)
+
 ## Multi-temple parking
 
 This branch extends the assessment with an illustrative temple parking directory.
@@ -33,6 +35,16 @@ and submit. My Bookings shows the assigned floor and bay after refresh.
 Bike and car parking have separate levels of inventory. Buses use a separate
 ground-level area. These are sample layouts, not verified site plans.
 Guests can still book without choosing a particular bay via automatic allocation.
+
+### Download a parking pass
+
+Signed-in users can choose **Download pass (PDF)** after confirmation or in
+**My Bookings** until the parking window ends. The PDF includes vehicle
+registrations. Its offline QR contains the reference, location, date, IST
+times, vehicle category and bay numbers. It excludes names, phone numbers and
+registration numbers. Scanning displays sample information only. It cannot
+verify a live reservation or authorize entry. Previously downloaded copies
+remain on the device after cancellation.
 
 ## Trying the booking flow
 
