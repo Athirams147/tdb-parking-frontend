@@ -1,34 +1,12 @@
 # Changelog
 
-All notable changes to the TDB Parking Frontend
-project will be documented in this file.
+Each version below links to its own change notes and pull request. Versions identify project milestones.
 
-## [0.6.0] - P6
-
-### Added
-- **P6** : Enhance pilgrim parking with multi-temple planning, interactive space selection and personalized booking management(https://github.com/Athirams147/tdb-parking-frontend/pull/6)
-
-## [0.5.0] - P5
-
-### Added
-- **P5** : Implement keyboard accessibility, screen reader feedback and Malayalam localization(https://github.com/Athirams147/tdb-parking-frontend/pull/5)
-
-## [0.4.0] - P4
-
-### Added
-- **P4** : Implement My Bookings with optimistic cancellation, rollback and IST handling(https://github.com/Athirams147/tdb-parking-frontend/pull/4)
-
-## [0.3.0] - P3
-
-### Added
-- **P3** : Prevent duplicate bookings with safe submission and idempotent retries(https://github.com/Athirams147/tdb-parking-frontend/pull/3)
-
-## [0.2.0] - P2
-
-### Added
-- **P2**: Add shareable parking filters with browser history and race condition protection(https://github.com/Athirams147/tdb-parking-frontend/pull/2)
-
-## [0.1.0] - P1
-
-### Added
-- **P1**: Implement parking window selection and vehicle booking (https://github.com/Athirams147/tdb-parking-frontend/pull/1)
+| Version | Changes | Pull request |
+| --- | --- | --- |
+| 0.6.0 | [Multi-temple parking planner](changelog/0.6.0.md) | [#6](https://github.com/Athirams147/tdb-parking-frontend/pull/6) |
+| 0.5.0 | [Accessibility and Malayalam](changelog/0.5.0.md) | [#5](https://github.com/Athirams147/tdb-parking-frontend/pull/5) |
+| 0.4.0 | [My Bookings and cancellation](changelog/0.4.0.md) | [#4](https://github.com/Athirams147/tdb-parking-frontend/pull/4) |
+| 0.3.0 | [Safe submission and retries](changelog/0.3.0.md) | [#3](https://github.com/Athirams147/tdb-parking-frontend/pull/3) |
+| 0.2.0 | [Shareable parking filters](changelog/0.2.0.md) | [#2](https://github.com/Athirams147/tdb-parking-frontend/pull/2) |
+| 0.1.0 | [Parking windows and vehicle booking](changelog/0.1.0.md) | [#1](https://github.com/Athirams147/tdb-parking-frontend/pull/1) |

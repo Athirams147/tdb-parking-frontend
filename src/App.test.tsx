@@ -337,7 +337,7 @@ test('WhatsApp drafts follow the current filters and exclude personal details', 
   await user.selectOptions(screen.getByLabelText('Parking ground'), 'pamba')
   await user.selectOptions(screen.getByLabelText('Parking date'), '2026-12-27')
   await user.click(screen.getByRole('button', { name: 'മലയാളം' }))
-  const localized = screen.getByRole<HTMLAnchorElement>('link', { name: 'വാട്സ്ആപ്പിൽ പങ്കിടുക' })
+  const localized = screen.getByRole<HTMLAnchorElement>('link', { name: 'WhatsApp വഴി പങ്കിടുക' })
   const text = new URL(localized.href).searchParams.get('text')
   expect(text).toContain('പമ്പ')
   expect(text).toContain('ground=pamba&date=2026-12-27')

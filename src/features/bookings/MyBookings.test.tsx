@@ -116,3 +116,22 @@ test('invalid numbers, failed lookup, retry and stale phone results', async () =
   expect(screen.getByText(/No bookings/)).toBeVisible()
   expect(screen.queryByRole('article')).toBeNull()
 })
+
+
+test('each booking shares its own public location and date without personal data', async () => {
+  const { store, user, find } = await setup()
+  await store.createBooking({ ...details, windowId: 'vai-west-2026-12-24-12', idempotencyKey: 'two' })
+  await find()
+  const second = within(screen.getByRole('article', { name: /TDB-2/ }))
+  await user.click(second.getByRole('button', { name: /Copy link/ }))
+  const url = location.origin + '/?ground=vai-west&date=2026-12-24'
+  expect(await navigator.clipboard.readText()).toBe(url)
+  const link = second.getByRole<HTMLAnchorElement>('link', { name: /WhatsApp/ })
+  const draft = new URL(link.href).searchParams.get('text')
+  expect(draft).toContain('Vaikom · West Gate')
+  expect(draft).toMatch(/12:00 pm.*3:00 pm IST/i)
+  expect(draft).toContain(url)
+  expect(draft).not.toMatch(/9876543210|KL01AB1234|Anu|TDB-2/)
+  await user.click(screen.getByRole('button', { name: 'Copy link TDB-1' }))
+  expect(await navigator.clipboard.readText()).toBe(location.origin + '/?ground=nilakkal&date=2026-12-23')
+})

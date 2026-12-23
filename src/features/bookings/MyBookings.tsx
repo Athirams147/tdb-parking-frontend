@@ -1,3 +1,5 @@
+import { BookingShare } from '../parking/CopyLink'
+import { DownloadPass } from './DownloadPass'
 import { MapPin } from 'lucide-react'
 import { VehicleArt } from '../parking/VehicleArt'
 import { floorLabel } from '../../api/spaces'
@@ -14,7 +16,8 @@ interface Props {
   changePending: (delta: number) => void
 }
 
-function BookingCard({ booking, changePending }: {
+function BookingCard({ booking, changePending, signedIn }: {
+  signedIn: boolean
   booking: Booking
   changePending: Props['changePending']
 }) {
@@ -80,17 +83,23 @@ function BookingCard({ booking, changePending }: {
         <p role="status" className={cancelled || pending ? 'inactive' : 'active'}>
           {pending ? t('Cancelled · update pending') : cancelled ? t('Cancelled') : t('Confirmed')}
         </p>
+      </div>
+      {(!cancelled && !pending) && <div className="trip-toolbar">
+        {!confirming && <>
+          {signedIn && <DownloadPass booking={booking} />}
+          <BookingShare booking={booking} />
+        </>}
       {error && <p role="alert">{t('Cancellation failed for')} {booking.id}. {translate(error)}</p>}
       {!cancelled && !pending && (started
         ? <p>{t('This parking window has started and can no longer be cancelled.')}</p>
         : (
-          <div className="space-y-2">
+          <div className="trip-cancel space-y-2">
             {confirming && <p id={'confirm-' + booking.id}>{malayalam
               ? booking.id + ' റദ്ദാക്കി എല്ലാ പാർക്കിങ് ഇടങ്ങളും ഒഴിവാക്കണോ?'
               : 'Cancel ' + booking.id + ' and release all its parking spaces?'}</p>}
             <div className="flex flex-wrap gap-3">
               <button type="button" aria-expanded={confirming} aria-describedby={booking.id}
-                className={confirming ? 'primary' : 'min-h-11 font-semibold text-red-800 underline'}
+                className={confirming ? 'primary' : 'min-h-11 rounded-lg px-3 font-semibold text-red-800 hover:bg-red-50'}
                 onClick={() => { setError(''); setConfirming(!confirming) }}>
                 {confirming ? t('Keep booking') : t('Cancel booking')}
               </button>
@@ -99,7 +108,7 @@ function BookingCard({ booking, changePending }: {
             </div>
           </div>
         ))}
-      </div>
+      </div>}
     </article>
   )
 }
@@ -157,7 +166,7 @@ export function MyBookings({ trips, busy, changePending }: Props) {
       {error && <p id="lookup-error" role="alert">{translate(error)}</p>}
       {results?.length === 0 && <p role="status">{t('No bookings found for this number.')}</p>}
       {(trips ?? results)?.map(booking => (
-        <BookingCard key={booking.id} booking={booking} changePending={changePending} />
+        <BookingCard signedIn={Boolean(trips)} key={booking.id} booking={booking} changePending={changePending} />
       ))}
     </section>
   )

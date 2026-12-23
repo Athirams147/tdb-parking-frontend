@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react'
 import type { Ground } from '../api/types'
 import { parkingDates } from '../utils/dateTime'
 
+// Build from the path alone so unrelated parameters and fragments are never shared.
+export function parkingLink(id: string, day: string) {
+  const url = new URL(location.pathname, location.origin)
+  url.search = new URLSearchParams({ ground: id, date: day }).toString()
+  return url.href
+}
+
 export function useFilters(grounds: Ground[] | undefined) {
   const [dates] = useState(() => parkingDates())
   const [search, setSearch] = useState(() => location.search)
@@ -15,20 +22,13 @@ export function useFilters(grounds: Ground[] | undefined) {
     return () => window.removeEventListener('popstate', restore)
   }, [])
 
-  // Build from the path alone so unrelated parameters and fragments are never shared.
-  function link(id: string, day: string) {
-    const url = new URL(location.pathname, location.origin)
-    url.search = new URLSearchParams({ ground: id, date: day }).toString()
-    return url.href
-  }
-
-  const url = ground && link(ground.id, date)
+  const url = ground && parkingLink(ground.id, date)
   useEffect(() => {
     if (url && location.href !== url) history.replaceState(history.state, '', url)
   }, [url, search])
 
   function select(id: string, day: string) {
-    const next = link(id, day)
+    const next = parkingLink(id, day)
     if (next === url) return
     history.pushState(null, '', next)
     // pushState doesn't dispatch popstate.

@@ -2,7 +2,14 @@ import { createContext, useContext } from 'react'
 import { dateFormats } from '../utils/dateTime'
 
 const ml = {
-  'Share on WhatsApp': 'വാട്സ്ആപ്പിൽ പങ്കിടുക',
+  'Copy the link below.': 'താഴെയുള്ള ലിങ്ക് പകർത്തുക.',
+  'Parking pass': 'പാർക്കിങ് പാസ്',
+  'Floor and space': 'നിലയും പാർക്കിങ് ഇടവും',
+  'Sample pass. Not valid for gate entry.': 'മാതൃകാ പാസ്. പ്രവേശനത്തിന് സാധുവല്ല.',
+  'Download pass (PDF)': 'പാസ് ഡൗൺലോഡ് ചെയ്യുക (PDF)',
+  'Preparing pass…': 'പാസ് തയ്യാറാക്കുന്നു…',
+  'Pass unavailable. Check your booking and try again.': 'പാസ് ലഭ്യമല്ല. ബുക്കിങ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
+  'Share on WhatsApp': 'WhatsApp വഴി പങ്കിടുക',
   'Nilamel': 'നിലമേൽ',
   'Choose a vehicle': 'വാഹനം തിരഞ്ഞെടുക്കുക',
   'Bike': 'ബൈക്ക്',

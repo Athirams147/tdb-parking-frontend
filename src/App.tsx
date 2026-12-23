@@ -1,3 +1,4 @@
+import { DownloadPass } from './features/bookings/DownloadPass'
 import { reveal } from './utils/reveal'
 import { floorLabel } from './api/spaces'
 import { SpacePicker, VehiclePicker } from './features/parking/SpacePicker'
@@ -71,6 +72,7 @@ function ParkingDay({ kind, signedIn, login, trips, ground, date, pending, setPe
 
   if (!items) return <RequestState error={error} retry={retry} label={t('Loading time slots…')} />
   if (!items.length) return <p role="status">{t('No time slots for this date. Choose another date.')}</p>
+  const confirmed = trips.find(trip => trip.id === success?.reference)
   const slot = items.find(item => item.id === selected)
   return (
     <>
@@ -85,6 +87,7 @@ function ParkingDay({ kind, signedIn, login, trips, ground, date, pending, setPe
           <p className="place">{translate(ground.name)} · {formatTime(success.slot.start)} {t('IST')} · {success.slot.remaining} {t('spaces remaining.')}</p>
         </div>}
       </div>
+      {confirmed && <DownloadPass booking={confirmed} />}
       {slot && (slot.start <= now && !pending
         ? <p role="alert">{t('This window has started. Choose another start time.')}</p>
         : trips.some(b => b.status === 'confirmed' && Math.abs(b.start - slot.start) < duration)
