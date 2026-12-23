@@ -22,6 +22,17 @@ The session is stored in sessionStorage. Signing out hides the trips and clears
 the session. Signed-in bookings and receipts remain in localStorage on this
 browser origin. Clear site data to reset them. Use a single tab for the demo.
 
+### Choose a numbered space
+
+Select Nilamel, tomorrow, Car and 6 AM. Switch between Ground floor and
+First floor to see the free counts and numbered spaces. Parked vehicles mark
+unavailable bays. Choosing an available bay opens demo sign-in for guests.
+After sign-in, choose one space per vehicle on the same floor, enter registrations
+and submit. My Bookings shows the assigned floor and bay after refresh.
+Bike and car parking have separate levels of inventory. Buses use a separate
+ground-level area. These are sample layouts, not verified site plans.
+Guests can still book without choosing a particular bay via automatic allocation.
+
 ## Trying the booking flow
 
 Select tomorrow at 6 AM IST. Choose three spaces and use sample details such as

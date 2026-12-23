@@ -1,20 +1,20 @@
 import { parkingDates } from '../../utils/dateTime'
 import { BellRing, CircleUserRound, LogOut } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { deviceStorage, duration, reminder, sessionKey, type Session } from '../../api/planner'
 import type { Booking } from '../../api/types'
 import { useLanguage } from '../../i18n/translations'
 import { normalizePhone, validMobile } from '../../utils/validation'
 
 interface Props {
+  dialog: React.RefObject<HTMLDialogElement | null>
   session: Session | null
   onChange: (session: Session | null) => void
   busy: boolean
 }
 
-export function SessionPanel({ session, onChange, busy }: Props) {
+export function SessionPanel({ dialog, session, onChange, busy }: Props) {
   const { t, formatDate, formatTime } = useLanguage()
-  const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState<'invalid' | 'storage'>()
 
   function login(event: FormEvent<HTMLFormElement>) {

@@ -109,12 +109,12 @@
   }
   .picker svg:last-child { left: auto; right: 12px; width: 16px; }
 
-  .slot-grid { @apply grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7; }
+  .slot-grid { @apply grid grid-cols-2 gap-2 min-[370px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7; }
   .slot {
-    @apply flex min-h-28 min-w-0 flex-col items-center justify-start gap-2 rounded-2xl border border-[#657d72] bg-white px-1 py-4 text-forest shadow-sm;
+    @apply flex min-h-20 min-w-0 flex-col items-center justify-start gap-1 sm:min-h-28 sm:gap-2 rounded-2xl border border-[#657d72] bg-white px-1 py-2 sm:py-4 text-forest shadow-sm;
   }
-  .slot-time { @apply flex flex-wrap items-center justify-center gap-1 text-lg font-semibold tabular-nums; }
-  .availability { @apply rounded-lg bg-[#e4f4ea] px-2 py-1 text-sm font-medium text-[#18553c]; }
+  .slot-time { @apply flex flex-wrap items-center justify-center gap-1 text-base sm:text-lg font-semibold tabular-nums; }
+  .availability { @apply rounded-lg bg-[#e4f4ea] px-1 sm:px-2 py-1 text-xs sm:text-sm font-medium text-[#18553c]; }
   .slot:disabled { @apply border-dashed border-[#afb8b2] bg-[#efefea] text-stone-600 shadow-none; }
   .slot:disabled .availability { @apply bg-transparent py-0 text-stone-600; }
   .slot:enabled:hover { @apply ring-2 ring-forest; }
@@ -150,5 +150,50 @@
     .picker select { font-size: .94rem; padding-inline: 2.1rem 1.4rem; }
     .picker svg:first-child { left: 9px; width: 17px; }
     .picker svg:last-child { right: 6px; }
+  }
+}
+
+
+@layer components {
+  .vehicle-types { @apply grid grid-cols-3 gap-2 sm:gap-4; }
+  .vehicle-types button {
+    @apply relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-[#74887e] bg-white px-1 py-3 text-forest sm:gap-3 lg:flex-row lg:text-left;
+  }
+  .vehicle-types button[aria-pressed=true], .floor-list button[aria-pressed=true] {
+    background: #fff2ad;
+    border-color: var(--color-forest);
+    box-shadow: inset 0 0 0 1px var(--color-forest);
+  }
+  .vehicle-types svg:first-child { width: min(90%, 8rem); }
+  .vehicle-types svg:last-child { position: absolute; right: .4rem; top: .4rem; }
+  .vehicle-types small { display: block; font-size: .8rem; }
+  .floor-list { @apply flex w-full flex-wrap gap-2 sm:w-auto; }
+  .floor-list button { @apply rounded-xl border border-[#74887e] px-3 py-2 text-sm font-semibold; }
+  .floor-list svg { display: inline; margin-right: .25rem; }
+  .floor-list span { display: block; font-size: .8rem; font-weight: 400; }
+  .lot { @apply rounded-2xl bg-[#e3e6db] p-2 sm:p-5; }
+  .lot > div { display: flex; justify-content: space-around; gap: clamp(4px, 1vw, 16px); }
+  .lot > p { @apply my-2 flex items-center justify-center gap-3 border-y border-dashed border-[#758477] py-2 text-sm font-semibold text-forest; }
+  .bay {
+    @apply flex min-w-0 flex-1 flex-col items-center justify-center rounded-lg border border-[#667b70] bg-white font-semibold text-forest sm:rounded-2xl;
+    max-width: 8rem;
+    height: clamp(92px, 13vw, 145px);
+    font-size: clamp(.6875rem, 2.8vw, 1rem);
+  }
+  .bay:disabled { border: 0; background: #d2d7cb; color: #354740; }
+  .bay svg[viewBox="0 0 48 96"] { height: 72%; width: 94%; color: #fafafa; filter: drop-shadow(1px 2px 2px #172d2733); }
+  .bay:nth-child(even) svg { color: #487387; }
+  .lot > div:first-child .bay:disabled svg { transform: rotate(180deg); }
+  .bay[aria-pressed=true] { background: #fff2ad; border: 2px solid var(--color-forest); }
+  .bay:enabled:hover { outline: 2px solid var(--color-forest); }
+  .bay-key { @apply flex flex-wrap justify-center gap-3 text-sm; }
+  .bay-key span::before { content: ''; display: inline-block; width: .875rem; height: .875rem; border: 1px solid #667b70; border-radius: 4px; margin-right: .35rem; vertical-align: -.1rem; }
+  .bay-key span:nth-child(2)::before { background: #fff2ad; }
+  .bay-key span:nth-child(3)::before { background: #8c9d94; }
+  @media (max-width: 420px) {
+    .vehicle-types svg:first-child { margin-top: .65rem; }
+    .vehicle-types small { font-size: .75rem; }
+    section[aria-labelledby="choose-space"] { padding-inline: .5rem; }
+    .floor-list button { flex: 1; padding-inline: .3rem; }
   }
 }

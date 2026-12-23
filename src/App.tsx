@@ -1,3 +1,7 @@
+import { floorLabel } from './api/spaces'
+import { SpacePicker, VehiclePicker } from './features/parking/SpacePicker'
+import type { VehicleKind } from './api/types'
+import { duration } from './api/planner'
 import { currentSession } from './api/planner'
 import { SessionPanel, TripAlerts } from './features/bookings/SessionPanel'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -20,17 +24,21 @@ function RequestState({ error, retry, label }: { error: string; retry: () => voi
   ) : <p role="status">{label}</p>
 }
 
-function ParkingDay({ trips, ground, date, pending, setPending }: {
+function ParkingDay({ kind, signedIn, login, trips, ground, date, pending, setPending }: {
+  kind: VehicleKind
+  signedIn: boolean
+  login: () => void
   trips: Booking[]
   ground: Ground
   date: string
   pending: boolean
   setPending: (value: boolean) => void
 }) {
-  const { items, setItems, error, retry } = useWindows(ground.id, date)
+  const { items, setItems, error, retry } = useWindows(ground.id, date, kind)
+  const [spaces, setSpaces] = useState<string[]>([])
   const [selected, setSelected] = useState('')
   const { t, translate, formatTime } = useLanguage()
-  const [success, setSuccess] = useState<{ slot: ParkingWindow; reference: string }>()
+  const [success, setSuccess] = useState<{ slot: ParkingWindow; reference: string; bays: string[] }>()
   const confirmation = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (success) confirmation.current?.focus() }, [success])
   const [now, setNow] = useState(Date.now)
@@ -43,9 +51,10 @@ function ParkingDay({ trips, ground, date, pending, setPending }: {
     return () => clearTimeout(timer)
   }, [items, now])
 
-  function booked(updated: ParkingWindow, reference: string) {
+  function booked(updated: ParkingWindow, reference: string, bays: string[]) {
     setItems(list => list?.map(slot => slot.id === updated.id ? updated : slot))
-    setSuccess({ slot: updated, reference })
+    setSuccess({ slot: updated, reference, bays })
+    setSpaces([])
     setSelected('')
   }
 
@@ -55,19 +64,30 @@ function ParkingDay({ trips, ground, date, pending, setPending }: {
   return (
     <>
       <WindowList trips={trips} slots={items} selected={selected} now={now}
-        onSelect={id => { setSelected(id); setSuccess(undefined) }} />
+        onSelect={id => { setSpaces([]); setSelected(id); setSuccess(undefined) }} />
       <div aria-live="polite" aria-atomic="true" role={success ? 'status' : undefined}>
         {success && <div className="panel text-forest">
           <h2 ref={confirmation} tabIndex={-1} className="text-xl font-semibold">
             {t('Booking confirmed')} · {t('Reference')} {success.reference}
           </h2>
+          <p>{t(kind)} · {success.bays.map(id => t(floorLabel(id)) + ' ' + id).join(', ')}</p>
           <p>{translate(ground.name)} · {formatTime(success.slot.start)} {t('IST')} · {success.slot.remaining} {t('spaces remaining.')}</p>
         </div>}
       </div>
       {slot && (slot.start <= now && !pending
         ? <p role="alert">{t('This window has started. Choose another start time.')}</p>
-        : <BookingForm key={slot.id} slot={slot} ground={translate(ground.temple) + ' · ' + translate(ground.name)} pending={pending}
-            setPending={setPending} onSuccess={booked} />)}
+        : trips.some(b => b.status === 'confirmed' && Math.abs(b.start - slot.start) < duration)
+          ? <p role="alert">{t('This time overlaps another booking. Choose a different time.')}</p>
+          : <>
+          <SpacePicker key={slot.id} slot={slot} kind={kind} ground={translate(ground.name)}
+            selected={spaces} choose={setSpaces} signedIn={signedIn} login={login} />
+          {spaces.length && !signedIn ? <div className="flex flex-wrap gap-3">
+              <button className="primary" type="button" onClick={login}>{t('Sign in')}</button>
+              <button type="button" className="service" onClick={() => setSpaces([])}>{t('Automatic allocation')}</button>
+            </div>
+            : <BookingForm key={slot.id + signedIn + (spaces.length > 0)} kind={kind} spaces={spaces} slot={slot} ground={translate(ground.temple) + ' · ' + translate(ground.name)} pending={pending}
+            setPending={setPending} onSuccess={booked} />}
+        </>)}
       {!slot && !items.some(item => item.start > now && item.remaining > 0) &&
         <p>{t('No spaces available. Choose another date or ground.')}</p>}
     </>
@@ -100,6 +120,9 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
   const { items, error, retry } = useList(api.getGrounds)
   const { dates, date, ground, url, select } = useFilters(items)
   const [pending, setPending] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [kind, setKind] = useState<VehicleKind>('Car')
+  const [logout, setLogout] = useState(0)
   const [session, setSession] = useState(currentSession)
   useSyncExternalStore(api.subscribe, api.revision)
   const trips = session ? api.itinerary() : []
@@ -124,8 +147,8 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
           <h1>{t('Pilgrim Parking')}</h1>
           <p>{t('Plan your parking before your pilgrimage.')}</p>
         </div>
-        <SessionPanel key={session?.phone} session={session} busy={pending || cancellations > 0}
-          onChange={setSession} />
+        <SessionPanel dialog={dialog} key={session?.phone} session={session} busy={pending || cancellations > 0}
+          onChange={next => { if (!next) setLogout(n => n + 1); setSession(next) }} />
         {session && <TripAlerts trips={trips} />}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div role="group" aria-label={t('Parking services')} className="services">
@@ -147,7 +170,9 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
           : <fieldset disabled={pending} className="space-y-6">
               <GroundSelector grounds={items} groundId={ground.id} dates={dates} date={date}
                 onGround={id => select(id, date)} onDate={day => select(ground.id, day)} />
-              <ParkingDay trips={trips} key={url + ':' + session?.phone} ground={ground} date={date}
+              <VehiclePicker kind={kind} select={setKind} />
+              <ParkingDay kind={kind} signedIn={Boolean(session)} login={() => dialog.current?.showModal()}
+                trips={trips} key={url + ':' + kind + logout} ground={ground} date={date}
                 pending={pending} setPending={setPending} />
             </fieldset>}
       </main>

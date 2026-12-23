@@ -1,7 +1,8 @@
+import { kinds, spaceInventory } from './spaces'
 import { currentSession, deviceStorage, duration, tripsKey } from './planner'
 import { normalizePhone, validate } from '../utils/validation'
 import { seed } from './seed'
-import type { Booking, BookingRequest, ParkingWindow } from './types'
+import type { Booking, BookingRequest, ParkingWindow, VehicleKind } from './types'
 
 interface StoreOptions {
   storage?: Storage
@@ -45,11 +46,8 @@ export function createMockApi({
     listeners.forEach(notify => notify())
   }
 
-  function availability(slot: ParkingWindow) {
-    const used = entries.reduce((count, { booking }) =>
-      booking.windowId === slot.id && booking.status === 'confirmed'
-        ? count + booking.vehicles.length : count, 0)
-    return { ...slot, remaining: slot.remaining - used }
+  function availability(slot: ParkingWindow, kind: VehicleKind) {
+    return spaceInventory(slot, kind, entries.map(entry => entry.booking))
   }
 
   function mine(owner: string | undefined) {
@@ -65,7 +63,7 @@ export function createMockApi({
     const slot = windows.find(item => item.id === id)
     if (!slot) throw new Error('Unknown parking window.')
     if (slot.start <= now()) throw new Error('This window has already started.')
-    return availability(slot)
+    return slot
   }
 
   return {
@@ -83,10 +81,10 @@ export function createMockApi({
       await network()
       return structuredClone(grounds)
     },
-    async getWindows(groundId: string, date: string) {
+    async getWindows(groundId: string, date: string, kind: VehicleKind = 'Car'): Promise<ParkingWindow[]> {
       await network()
       refresh()
-      return windows.filter(w => w.groundId === groundId && w.date === date).map(availability)
+      return windows.filter(w => w.groundId === groundId && w.date === date).map(slot => availability(slot, kind))
     },
     async createBooking(request: BookingRequest & { idempotencyKey: string }) {
       const { idempotencyKey } = request
@@ -105,20 +103,28 @@ export function createMockApi({
       }
       const error = Object.values(errors)[0]
       if (error) throw new Error(error)
-      const slot = upcoming(data.windowId)
+      if (!kinds.includes(data.kind)) throw new Error('Choose a vehicle')
+      const slot = availability(upcoming(data.windowId), data.kind)
       if (owner && mine(owner).some(b => b.phone === data.phone && b.status === 'confirmed'
         && Math.abs(slot.start - b.start) < duration)) {
         throw new Error('This time overlaps another booking. Choose a different time.')
       }
       if (!slot.remaining) throw new Error('This window is full.')
       if (data.vehicles.length > slot.remaining) throw new Error('Not enough spaces remaining.')
+      if (data.spaces && !owner) throw new Error('Sign in')
+      const spaces = data.spaces ?? slot.free.slice(0, data.vehicles.length)
+      if (spaces.length !== data.vehicles.length || new Set(spaces).size !== spaces.length ||
+        spaces.some(id => !slot.free.includes(id))) {
+        throw new Error('Space unavailable. Choose another space.')
+      }
       const ground = grounds.find(item => item.id === slot.groundId)
       if (!ground) throw new Error('Unknown parking ground.')
       const booking: Booking = {
-        ...data, id: 'TDB-' + (Math.max(0, ...entries.map(e => Number(e.booking.id.slice(4)))) + 1), status: 'confirmed',
+        ...data, spaces, id: 'TDB-' + (Math.max(0, ...entries.map(e => Number(e.booking.id.slice(4)))) + 1), status: 'confirmed',
         temple: ground.temple, groundName: ground.name, date: slot.date, start: slot.start,
       }
-      slot.remaining -= data.vehicles.length
+      slot.free = slot.free.filter(id => !spaces.includes(id))
+      slot.remaining = slot.free.length
       commit([...entries, { owner, key: idempotencyKey, payload, booking, slot }])
       if (loseBookingResponse()) {
         throw new Error('Confirmation was lost. Retry with the same details to recover your booking.')

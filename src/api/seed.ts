@@ -12,6 +12,7 @@ export function seed(now: number) {
     { temple: 'Vaikom', id: 'vai-north', name: 'North Ground' },
     { temple: 'Ettumanoor', id: 'ett-main', name: 'Main Ground' },
     { temple: 'Ettumanoor', id: 'ett-east', name: 'East Ground' },
+    { temple: 'Nilamel', id: 'nilamel', name: 'Nilamel' },
   ]
   const windows: ParkingWindow[] = []
   for (const [index, ground] of grounds.entries()) {

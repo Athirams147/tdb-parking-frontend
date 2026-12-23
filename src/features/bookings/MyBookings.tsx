@@ -1,3 +1,4 @@
+import { floorLabel } from '../../api/spaces'
 import { duration } from '../../api/planner'
 import { useLanguage } from '../../i18n/translations'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -65,6 +66,7 @@ function BookingCard({ booking, changePending }: {
       </div>
       <p>{t('Temple')}: {translate(booking.temple)}</p>
       <p>{formatDate(booking.date)} · {formatTime(booking.start)} {t('IST')} – {formatTime(booking.start + duration)}</p>
+      {booking.kind && <p>{t(booking.kind)} · {booking.spaces?.map(id => t(floorLabel(id)) + ' ' + id).join(', ')}</p>}
       <p>{t('Vehicles')}: {booking.vehicles.join(', ')}</p>
       {error && <p role="alert">{t('Cancellation failed for')} {booking.id}. {translate(error)}</p>}
       {!cancelled && !pending && (started

@@ -50,3 +50,35 @@ test('reminders follow the IST date, start, end and cancellation boundaries', as
   expect(reminder(booking, start + duration)).toBeUndefined()
   expect(reminder({ ...booking, status: 'cancelled' }, start)).toBeUndefined()
 })
+
+
+test('specific bays are protected across accounts and released by cancellation', async () => {
+  const store = open()
+  const [ , slot ] = await store.getWindows('nilakkal', '2026-12-24', 'Car')
+  const spot = slot.free?.find(id => id.startsWith('C1-'))
+  if (!spot) throw new Error('Expected first floor car parking')
+  const manual = { ...request, kind: 'Car' as const, spaces: [spot] }
+  const other = open('9876543211')
+  const second = { ...manual, phone: '9876543211', idempotencyKey: 'second' }
+  const saved = await store.createBooking(manual)
+  await expect(other.createBooking(second)).rejects.toThrow('Space unavailable')
+  await expect(store.createBooking({ ...manual, spaces: ['CG-01'] })).rejects.toThrow('different details')
+  expect(open().itinerary()[0].spaces).toEqual([spot])
+  await store.cancelBooking(saved.booking.id)
+  expect((await other.createBooking(second)).booking.spaces).toEqual([spot])
+})
+
+test('vehicle zones and time windows have independent inventories', async () => {
+  const api = open()
+  const slots = await api.getWindows('nilakkal', '2026-12-24', 'Bike')
+  const bike = slots[1].free?.[0]
+  if (!bike) throw new Error('Expected an available bike space')
+  expect(slots[1].free).not.toEqual(slots[3].free)
+  const buses = await api.getWindows('nilakkal', '2026-12-24', 'Bus')
+  expect(buses[1].free?.every(id => id.startsWith('LG-'))).toBe(true)
+  await expect(api.createBooking({ ...request, kind: 'Bus', spaces: [bike] })).rejects.toThrow('Space unavailable')
+  await api.createBooking({ ...request, kind: 'Bike', spaces: [bike] })
+  expect((await api.getWindows('nilakkal', '2026-12-24', 'Bike'))[1].free).not.toContain(bike)
+  expect((await api.getWindows('nilakkal', '2026-12-24', 'Car'))[1].remaining).toBe(10)
+  expect((await api.getWindows('nilakkal', '2026-12-24', 'Bus'))[1]).toEqual(buses[1])
+})
