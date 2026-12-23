@@ -1,0 +1,63 @@
+import { expect, test } from 'vitest'
+import { createMockApi } from './mockApi'
+
+const now = () => Date.parse('2026-12-22T20:00Z') // Dec 23, 01:30 IST
+const options = { now, failureRate: 0, wait: async () => {} }
+const date = '2026-12-23'
+const request = {
+  windowId: 'nilakkal-2026-12-23-06',
+  name: ' Anu ',
+  phone: '+91 9876543210',
+  vehicles: ['kl-01 ab 1234', 'KL01AB1235', 'KL01AB1236'],
+}
+
+test.each([
+  ['09', 'full'],
+  ['00', 'already started'],
+  ['21', 'Not enough spaces'],
+])('rejects a reservation at %s IST when %s', async (hour, message) => {
+  const api = createMockApi(options)
+  const vehicles = Array.from({ length: hour === '21' ? 7 : 1 }, (_, i) => 'KL01AB123' + i)
+  await expect(api.createBooking({ ...request, windowId: 'nilakkal-' + date + '-' + hour, vehicles }))
+    .rejects.toThrow(message)
+  expect(await api.getBookings(request.phone)).toHaveLength(0)
+})
+
+test('only one of two competing reservations gets the final three spaces', async () => {
+  const api = createMockApi(options)
+  const last = { ...request, windowId: 'nilakkal-' + date + '-15' }
+  const results = await Promise.allSettled([api.createBooking(last), api.createBooking(last)])
+  expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+  const slots = await api.getWindows('nilakkal', date)
+  expect(slots.find(slot => slot.id === last.windowId)?.remaining).toBe(0)
+  expect(await api.getBookings(request.phone)).toHaveLength(1)
+})
+
+test('returned objects cannot change stored bookings or available spaces', async () => {
+  const api = createMockApi(options)
+  const { booking, slot } = await api.createBooking(request)
+  slot.remaining = -1
+  booking.vehicles.length = 0
+  const [saved] = await api.getBookings('9876543210')
+  expect(saved.name).toBe('Anu')
+  expect(saved.vehicles[0]).toBe('KL01AB1234')
+  const remaining = async () => (await api.getWindows('nilakkal', date))
+    .find(item => item.id === slot.id)?.remaining
+  expect(await remaining()).toBe(7)
+  await api.cancelBooking(booking.id)
+  await expect(api.cancelBooking(booking.id)).rejects.toThrow()
+  expect(await remaining()).toBe(10)
+})
+
+test('rejects a window that starts during network latency', async () => {
+  const start = Date.parse('2026-12-23T06:00:00+05:30')
+  let clock = start - 100
+  const api = createMockApi({
+    failureRate: 0,
+    now: () => clock,
+    random: () => 0,
+    wait: async ms => { clock += ms },
+  })
+  await expect(api.createBooking(request)).rejects.toThrow('already started')
+  expect(await api.getBookings(request.phone)).toHaveLength(0)
+})

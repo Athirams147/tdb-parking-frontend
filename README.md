@@ -1,7 +1,24 @@
 # TDB Pilgrim Parking
 
 Mobile-first parking application for Travancore Devaswom Board pilgrims.
-The initial scaffold contains the application shell and development tools.
+Choose a parking ground and date, select a start time and book one space per vehicle.
+
+## Trying the booking flow
+
+Select tomorrow at 6 AM IST. Choose three spaces and use sample details such as
+Anu, 9876543210 and KL01AB1234, KL01AB1235, KL01AB1236. After confirmation
+the selected window drops from ten spaces to seven. Use fictional data only.
+
+- The three grounds and their capacities are illustrative. The seven dates start
+  on the day the app loads in India. Refreshing resets all in-memory bookings.
+- Enter a name containing a letter and a 10-digit Indian mobile number starting
+  with 6–9, optionally prefixed by +91. Use standard state registrations with
+  four final digits or BH registrations like 24 BH 1234 AA. Spaces, hyphens
+  and letter case are ignored when checking for duplicates in one booking.
+- Each mock call takes 200–1500 ms and has a 20% chance of failing. Retry on
+  network errors. To change the rate, pass a probability from 0 to 1 to
+  `createMockApi({ failureRate: 0 })` in `src/api/mockApi.ts`.
+  Tests use independent stores with no delay and controlled failures.
 
 ## Local setup
 
@@ -29,7 +46,9 @@ No backend, credentials or environment variables are required.
 ## Project layout
 
 - `src/main.tsx` mounts React in Strict Mode.
-- `src/App.tsx` contains the application shell and Lucide parking icon.
+- `src/App.tsx` connects ground and date selection to the daily booking flow.
+- `src/features/parking/` contains the selectors, window cards and booking form.
+- `src/api/` owns mock data and reservations. `src/utils/` shares validation and IST formatting.
 - `src/index.css` defines Tailwind theme colors and keyboard focus styles.
-- `src/App.test.tsx` checks the page landmarks and heading.
+- `src/App.test.tsx` checks user interactions. `src/api/mockApi.test.ts` checks reservation rules.
 - `src/test/setup.ts` registers DOM assertions and cleans up after each test.
