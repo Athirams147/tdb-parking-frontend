@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import { dateFormats } from '../utils/dateTime'
 
 const ml = {
+  'Share on WhatsApp': 'വാട്സ്ആപ്പിൽ പങ്കിടുക',
   'Nilamel': 'നിലമേൽ',
   'Choose a vehicle': 'വാഹനം തിരഞ്ഞെടുക്കുക',
   'Bike': 'ബൈക്ക്',

@@ -1,3 +1,4 @@
+import { reveal } from '../../utils/reveal'
 import { Landmark, CalendarDays, MapPin, ChevronDown } from 'lucide-react'
 import { useLanguage } from '../../i18n/translations'
 import type { Ground } from '../../api/types'
@@ -17,8 +18,10 @@ export function GroundSelector({ grounds, dates, groundId, date, onGround, onDat
   const temples = [...new Set(grounds.map(g => g.temple))]
   return (
     <div className="panel filters grid gap-4 md:grid-cols-3">
-      <details className="md:col-span-3">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-forest">{t('Temple parking guide')}</summary>
+      <details className="md:col-span-3" onToggle={event => {
+        if (event.currentTarget.open) reveal('temple-guide')
+      }}>
+        <summary id="temple-guide" className="min-h-11 cursor-pointer py-2 font-semibold text-forest">{t('Temple parking guide')}</summary>
         <table className="w-full table-fixed text-left text-sm">
           <caption className="pb-3 text-left">{t('Demo locations · 3 hours per booking')}</caption>
           <thead><tr><th>{t('Temple')}</th><th>{t('Parking ground')}</th></tr></thead>
@@ -27,7 +30,13 @@ export function GroundSelector({ grounds, dates, groundId, date, onGround, onDat
               <th scope="row">{translate(name)}</th>
               <td>{grounds.filter(g => g.temple === name).map(g => (
                 <button key={g.id} type="button" className="mr-3 min-h-11 text-forest underline"
-                  onClick={() => onGround(g.id)}>{translate(g.name)}</button>
+                  aria-pressed={groundId === g.id}
+                  onClick={event => {
+                    const guide = event.currentTarget.closest('details')
+                    if (guide) guide.open = false
+                    onGround(g.id)
+                    reveal('parking-date')
+                  }}>{translate(g.name)}</button>
               ))}</td>
             </tr>
           ))}</tbody>
@@ -57,7 +66,7 @@ export function GroundSelector({ grounds, dates, groundId, date, onGround, onDat
       <label>{t('Parking date')}
         <span className="picker">
           <CalendarDays aria-hidden="true" />
-          <select value={date} onChange={event => onDate(event.target.value)}>
+          <select id="parking-date" value={date} onChange={event => onDate(event.target.value)}>
           {dates.map(d => <option key={d} value={d}>{formatDate(d)}</option>)}
         </select>
           <ChevronDown aria-hidden="true" />

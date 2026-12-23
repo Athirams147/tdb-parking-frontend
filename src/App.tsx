@@ -1,3 +1,4 @@
+import { reveal } from './utils/reveal'
 import { floorLabel } from './api/spaces'
 import { SpacePicker, VehiclePicker } from './features/parking/SpacePicker'
 import type { VehicleKind } from './api/types'
@@ -17,16 +18,6 @@ import { useFilters } from './hooks/useFilters'
 import { CopyLink } from './features/parking/CopyLink'
 import { MyBookings } from './features/bookings/MyBookings'
 
-function reveal(id: string) {
-  requestAnimationFrame(() => {
-    const section = document.getElementById(id)
-    if (!section) return
-    section.focus({ preventScroll: true })
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    section.scrollIntoView?.({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
-  })
-}
-
 function RequestState({ error, retry, label }: { error: string; retry: () => void; label: string }) {
   const { t } = useLanguage()
   return error ? (
@@ -45,6 +36,13 @@ function ParkingDay({ kind, signedIn, login, trips, ground, date, pending, setPe
   setPending: (value: boolean) => void
 }) {
   const { items, setItems, error, retry } = useWindows(ground.id, date, kind)
+  // A slow vehicle lookup may initially leave too little page height to scroll.
+  useEffect(() => {
+    const target = document.getElementById('parking-times')
+    if ((items || error) && target && document.activeElement === target) {
+      target.scrollIntoView?.({ block: 'start', behavior: 'instant' })
+    }
+  }, [items, error])
   const [spaces, setSpaces] = useState<string[]>([])
   useEffect(() => {
     if (signedIn && spaces.length) reveal('parking-details')
@@ -174,7 +172,7 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
               <Tickets aria-hidden="true" size={18} />{t('My Bookings')}
             </button>
           </div>
-          {!showBookings && url && <CopyLink key={url} url={url} />}
+          {!showBookings && url && ground && <CopyLink key={url} url={url} ground={ground.name} date={date} />}
         </div>
         {showBookings ? <MyBookings key={session?.phone} trips={session ? trips : undefined} busy={cancellations > 0}
           changePending={delta => setCancellations(count => count + delta)} />
@@ -184,7 +182,7 @@ function ParkingApp({ toggle }: { toggle: () => void }) {
               <GroundSelector grounds={items} groundId={ground.id} dates={dates} date={date}
                 onGround={id => select(id, date)} onDate={day => select(ground.id, day)} />
               <VehiclePicker kind={kind} select={vehicle => { setKind(vehicle); reveal('parking-times') }} />
-              <div id="parking-times" tabIndex={-1} className="space-y-5">
+              <div id="parking-times" role="region" aria-label={t('Choose a start time (IST)')} tabIndex={-1} className="space-y-5">
                 <ParkingDay kind={kind} signedIn={Boolean(session)} login={() => dialog.current?.showModal()}
                 trips={trips} key={url + ':' + kind + logout} ground={ground} date={date}
                   pending={pending} setPending={setPending} />
